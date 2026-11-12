@@ -523,6 +523,6 @@
   <Import Project="..\BSIPA.Layout.targets" Condition="Exists('$(GameDirectory)\IPA\Data\Managed\IPA.Loader.dll') OR Exists('$(BeatSaberDir)\IPA\Data\Managed\IPA.Loader.dll')" />
 
   <ItemGroup Condition="'$(GameVersion)' == '1.46.0'">
-    <PackageReference Update="LegatoBS" Version="0.1.2-local.11" />
+    <PackageReference Update="LegatoBS" VersionOverride="0.1.2-local.11" />
   </ItemGroup>
 </Project>

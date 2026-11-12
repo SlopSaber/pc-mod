@@ -17,6 +17,7 @@ namespace ScoreSaber.Core.Api {
         }
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) {
+            cancellationToken.ThrowIfCancellationRequested();
             string body = request.Content == null ? null : await request.Content.ReadAsStringAsync();
             var headers = GetHeaders(request);
 
@@ -29,6 +30,7 @@ namespace ScoreSaber.Core.Api {
                 headers,
                 null,
                 cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
 
             if (siraResponse == null) {
                 Plugin.Log.Debug($"ScoreSaber API {request.RequestUri.AbsolutePath} completed: no response");
@@ -41,6 +43,7 @@ namespace ScoreSaber.Core.Api {
             }
 
             byte[] responseBody = await ReadResponseBody(siraResponse);
+            cancellationToken.ThrowIfCancellationRequested();
 
             HttpResponseMessage response = CreateResponse(request, siraResponse.Code, responseBody);
             CopyHeaders(response, siraResponse);

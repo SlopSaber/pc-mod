@@ -1,8 +1,5 @@
 global using Legato;
 global using Legato.Beatmaps;
-#if BEAT_SABER_1_29_0
-global using Legato.Coroutines;
-#endif
 global using Legato.Gameplay;
 global using Legato.Gameplay.Controllers;
 global using Legato.Gameplay.Movement;

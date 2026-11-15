@@ -17,6 +17,7 @@ namespace ScoreSaber.Features.Multiplayer {
         private readonly PlatformLeaderboardViewController _platformLeaderboardViewController;
         private readonly LevelSelectionNavigationController _levelSelectionNavigationController;
         private bool _subscribed;
+        private IDisposable _difficultySubscription;
 
         public MultiplayerLeaderboardController(
             MainFlowCoordinator mainFlowCoordinator,
@@ -36,7 +37,7 @@ namespace ScoreSaber.Features.Multiplayer {
                 return;
             }
 
-            _levelSelectionNavigationController.didChangeDifficultyBeatmapEvent += LevelSelectionNavigationControllerDidChangeDifficultyBeatmapEvent;
+            _difficultySubscription = _levelSelectionNavigationController.SubscribeToDifficultyChanges(ShowLeaderboard);
             _levelSelectionNavigationController.didChangeLevelDetailContentEvent += LevelSelectionNavigationControllerDidChangeLevelDetailContentEvent;
             _subscribed = true;
         }
@@ -46,7 +47,8 @@ namespace ScoreSaber.Features.Multiplayer {
                 return;
             }
 
-            _levelSelectionNavigationController.didChangeDifficultyBeatmapEvent -= LevelSelectionNavigationControllerDidChangeDifficultyBeatmapEvent;
+            _difficultySubscription?.Dispose();
+            _difficultySubscription = null;
             _levelSelectionNavigationController.didChangeLevelDetailContentEvent -= LevelSelectionNavigationControllerDidChangeLevelDetailContentEvent;
         }
 
@@ -70,25 +72,11 @@ namespace ScoreSaber.Features.Multiplayer {
             return true;
         }
 
-#if BEAT_SABER_1_29_0
-        private void ShowLeaderboard(IDifficultyBeatmap difficultyBeatmap) {
-            if (!CanShowLeaderboard(difficultyBeatmap != null)) {
-                return;
-            }
-
-            _platformLeaderboardViewController.SetData(new BeatmapKey(difficultyBeatmap));
+        private void ShowLeaderboard(BeatmapKey? beatmapKey) {
+            if (!CanShowLeaderboard(beatmapKey.HasValue)) return;
+            _platformLeaderboardViewController.SetData(beatmapKey.Value);
             ShowLeaderboardView();
         }
-#else
-        private void ShowLeaderboard(BeatmapLevel beatmapLevel) {
-            if (!CanShowLeaderboard(beatmapLevel != null)) {
-                return;
-            }
-
-            _platformLeaderboardViewController.SetData(_levelSelectionNavigationController.GetBeatmapKey());
-            ShowLeaderboardView();
-        }
-#endif
 
         private void ShowLeaderboardView() {
             _mainFlowCoordinator
@@ -105,25 +93,13 @@ namespace ScoreSaber.Features.Multiplayer {
 
         private void LevelSelectionNavigationControllerDidChangeLevelDetailContentEvent(LevelSelectionNavigationController levelSelectionNavigationController, StandardLevelDetailViewController.ContentType contentType) {
             if (contentType == StandardLevelDetailViewController.ContentType.OwnedAndReady) {
-#if BEAT_SABER_1_29_0
-                ShowLeaderboard(levelSelectionNavigationController.selectedDifficultyBeatmap);
-#else
-                ShowLeaderboard(levelSelectionNavigationController.beatmapLevel);
-#endif
+                ShowLeaderboard(levelSelectionNavigationController.GetSelectedBeatmapKey());
                 return;
             }
 
             ShowLeaderboard(null);
         }
 
-#if BEAT_SABER_1_29_0
-        private void LevelSelectionNavigationControllerDidChangeDifficultyBeatmapEvent(LevelSelectionNavigationController levelSelectionNavigationController, IDifficultyBeatmap difficultyBeatmap) {
-            ShowLeaderboard(difficultyBeatmap);
-        }
-#else
-        private void LevelSelectionNavigationControllerDidChangeDifficultyBeatmapEvent(LevelSelectionNavigationController levelSelectionNavigationController) {
-            ShowLeaderboard(levelSelectionNavigationController.beatmapLevel);
-        }
-#endif
+
     }
 }

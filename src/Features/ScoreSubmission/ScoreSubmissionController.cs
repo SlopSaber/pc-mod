@@ -51,11 +51,7 @@ namespace ScoreSaber.Features.ScoreSubmission {
         }
 
         private void HandleStandardLevelFinished(StandardLevelScenesTransitionSetupData transition, LevelCompletionResults results) {
-#if BEAT_SABER_1453
-            string gameMode = transition.gameMode.ToString();
-#else
-            string gameMode = transition.gameMode;
-#endif
+            string gameMode = GameModes.Name(transition.gameMode);
             HandleLevelFinished(new ScoreSubmissionRequest(gameMode, transition.GetBeatmapLevel(), transition.GetBeatmapKey(), results, transition.practiceSettings != null, GetCurrentSongTime()));
         }
 
@@ -73,11 +69,7 @@ namespace ScoreSaber.Features.ScoreSubmission {
                 return;
             }
 
-#if BEAT_SABER_1453
-            string gameMode = transition.gameMode.ToString();
-#else
-            string gameMode = transition.gameMode;
-#endif
+            string gameMode = GameModes.Name(transition.gameMode);
             HandleLevelFinished(new ScoreSubmissionRequest(gameMode, transition.GetBeatmapLevel(), transition.GetBeatmapKey(), multiplayerResults.levelCompletionResults, false, GetCurrentSongTime()));
         }
 

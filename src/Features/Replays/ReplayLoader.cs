@@ -1,4 +1,4 @@
-ï»¿using IPA.Utilities.Async;
+using IPA.Utilities.Async;
 using ScoreSaber.Core.Configuration;
 using IPA.Loader;
 using ScoreSaber.Core.Gameplay;

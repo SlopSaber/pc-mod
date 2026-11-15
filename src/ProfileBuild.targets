@@ -1,0 +1,19 @@
+<Project>
+  <PropertyGroup>
+    <_ScoreSaberProfileManifest>$(IntermediateOutputPath)profiles\$(ScoreSaberTargetVersion)\manifest.json</_ScoreSaberProfileManifest>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Remove="$(ManifestPath)" />
+    <EmbeddedResource Include="$(_ScoreSaberProfileManifest)" LogicalName="$(AssemblyName).manifest.json" />
+  </ItemGroup>
+  <Target Name="GenerateScoreSaberProfileManifest" BeforeTargets="PrepareForBuild">
+    <PropertyGroup>
+      <_ScoreSaberProfileVersion Condition="'$(GameVersion)' != ''">$(GameVersion)</_ScoreSaberProfileVersion>
+      <_ScoreSaberProfileVersion Condition="'$(_ScoreSaberProfileVersion)' == ''">$(LegatoTargetVersion)</_ScoreSaberProfileVersion>
+      <_ScoreSaberManifestText>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)\$(ManifestPath)'))</_ScoreSaberManifestText>
+      <_ScoreSaberManifestText>$([System.Text.RegularExpressions.Regex]::Replace('$(_ScoreSaberManifestText)', '&quot;gameVersion&quot;\s*:\s*&quot;[^&quot;]+&quot;', '&quot;gameVersion&quot;: &quot;$(_ScoreSaberProfileVersion)&quot;'))</_ScoreSaberManifestText>
+    </PropertyGroup>
+    <MakeDir Directories="$([System.IO.Path]::GetDirectoryName('$(_ScoreSaberProfileManifest)'))" />
+    <WriteLinesToFile File="$(_ScoreSaberProfileManifest)" Lines="$(_ScoreSaberManifestText)" Overwrite="true" WriteOnlyWhenDifferent="true" Encoding="UTF-8" />
+  </Target>
+</Project>

@@ -79,7 +79,7 @@
     <Configurations>Debug;Release;Dev</Configurations>
   </PropertyGroup>
   <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
-    <OutputPath>bin\Release\</OutputPath>
+    <OutputPath>bin\$(ScoreSaberTargetVersion)\Release\</OutputPath>
     <DefineConstants>RELEASE</DefineConstants>
     <WarningLevel>4</WarningLevel>
     <Optimize>true</Optimize>
@@ -97,7 +97,7 @@
     <Optimize>false</Optimize>
   </PropertyGroup>
   <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Dev|AnyCPU' ">
-    <OutputPath>bin\Dev\</OutputPath>
+    <OutputPath>bin\$(ScoreSaberTargetVersion)\Dev\</OutputPath>
     <DefineConstants>DEBUG;TRACE;USE_HOT_RELOAD</DefineConstants>
     <WarningLevel>4</WarningLevel>
     <Optimize>false</Optimize>
@@ -520,6 +520,7 @@
     </ItemGroup>
   </Target>
   <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
+  <Import Project="ProfileBuild.targets" />
   <Import Project="..\BSIPA.Layout.targets" Condition="Exists('$(GameDirectory)\IPA\Data\Managed\IPA.Loader.dll') OR Exists('$(BeatSaberDir)\IPA\Data\Managed\IPA.Loader.dll')" />
 
 </Project>

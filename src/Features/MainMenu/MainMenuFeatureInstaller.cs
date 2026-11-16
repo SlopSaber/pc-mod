@@ -16,8 +16,8 @@ namespace ScoreSaber.Features.MainMenu {
             Container.Bind<ScoreSaberMenuNavigator>().AsSingle();
             Container.Bind<MainSettingsViewController>().FromNewComponentAsViewController().AsSingle();
 
-            Container.BindInterfacesAndSelfTo<ScoreSaberFlowCoordinator>().FromNewComponentOnNewGameObject().AsSingle();
-            Container.BindInterfacesAndSelfTo<ScoreSaberSettingsFlowCoordinator>().FromNewComponentOnNewGameObject().AsSingle();
+            Legato.Injection.ComponentBinding.OnNewGameObject(Container.BindInterfacesAndSelfTo<ScoreSaberFlowCoordinator>()).AsSingle();
+            Legato.Injection.ComponentBinding.OnNewGameObject(Container.BindInterfacesAndSelfTo<ScoreSaberSettingsFlowCoordinator>()).AsSingle();
         }
     }
 }

@@ -167,7 +167,7 @@ namespace ScoreSaber.Features.Live.Compete.Services {
         private static float RecommendedFpsThreshold() {
             float refreshRate = FallbackRefreshRate;
             var displays = new List<UnityEngine.XR.XRDisplaySubsystem>();
-            SubsystemManager.GetSubsystems(displays);
+            Legato.Unity.DisplayCompatibility.GetDisplays(displays);
             foreach (var display in displays) {
                 if (display.running && display.TryGetDisplayRefreshRate(out float rate) && rate > 0f) {
                     refreshRate = rate;

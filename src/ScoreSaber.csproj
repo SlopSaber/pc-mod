@@ -9,6 +9,12 @@
     <OutputType>Library</OutputType>
     <ImplicitUsings>disable</ImplicitUsings>
     <Platforms>AnyCPU;BS1.29.0;BS1.37.1;BS1.38.0;BS1.40.0;BS1.42.0</Platforms>
+    <LegatoEnableNativeTypeAliases>true</LegatoEnableNativeTypeAliases>
+    <LegatoEnableManualVrControl>true</LegatoEnableManualVrControl>
+    <LegatoEnableSteamAuthentication>true</LegatoEnableSteamAuthentication>
+    <LegatoEnableSteamIdentity>true</LegatoEnableSteamIdentity>
+    <LegatoEnableComponentBindings>true</LegatoEnableComponentBindings>
+    <LegatoEnableUnityCompatibility>true</LegatoEnableUnityCompatibility>
     <ScoreSaberUserProjectFile>$(MSBuildProjectFullPath).user</ScoreSaberUserProjectFile>
     <ScoreSaberUserBeatSaberDir Condition="'$(ScoreSaberUserBeatSaberDir)' == '' AND Exists('$(ScoreSaberUserProjectFile)')">$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(ScoreSaberUserProjectFile)')), '(?s)&lt;BeatSaberDir&gt;\s*(.*?)\s*&lt;/BeatSaberDir&gt;').Groups.get_Item(1).Value)</ScoreSaberUserBeatSaberDir>
     <BeatSaberDir Condition="'$(ScoreSaberUserBeatSaberDir)' != ''">$(ScoreSaberUserBeatSaberDir)</BeatSaberDir>
@@ -114,7 +120,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Remove="Compatibility\ScoreSaber\**\Versions\**\*.cs" />
-    <Compile Include="Compatibility\ScoreSaber\**\Versions\$(ScoreSaberTargetVersion)\**\*.cs" />
   </ItemGroup>
   <ItemGroup>
     <Reference Include="System.IO.Compression" HintPath="$(BeatSaberDir)\Beat Saber_Data\Managed\System.IO.Compression.dll" Private="false" />
@@ -407,7 +412,7 @@
       <HintPath>$(GameReferences)\Beat Saber_Data\Managed\VRUI.dll</HintPath>
       <Private>False</Private>
     </Reference>
-    <Reference Include="Zenject">
+    <Reference Include="Zenject" Publicize="true">
       <HintPath>$(GameReferences)\Beat Saber_Data\Managed\Zenject.dll</HintPath>
       <Private>False</Private>
     </Reference>
@@ -491,7 +496,7 @@
     <OutputCopy Include="$(OutputPath)$(AssemblyName).dll" OutputPath="Plugins\$(AssemblyName).dll" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="LegatoBS" VersionOverride="0.1.2-local.13" PrivateAssets="all" />
+    <PackageReference Include="LegatoBS" VersionOverride="0.1.2-local.285" PrivateAssets="all" />
     <PackageReference Include="BeatSaberModdingTools.Tasks">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>build; contentfiles; analyzers; buildtransitive</IncludeAssets>
@@ -502,11 +507,15 @@
     </PackageReference>
   </ItemGroup>
   <Target Name="ScoreSaberRemoveObsoleteLegatoPolyfills" BeforeTargets="CoreCompile" DependsOnTargets="LegatoAddOptionalSources">
+    <ItemGroup>
+      <Compile Include="Compatibility\ScoreSaber\**\Versions\$(LegatoTargetProfile)\**\*.cs" />
+      <Compile Remove="Compatibility\Latest\**\*.cs" Condition="'$(LegatoTargetProfile)' == '1.29.0'" />
+    </ItemGroup>
     <PropertyGroup>
       <DefineConstants>$([System.String]::Copy('$(DefineConstants)').Replace('BEAT_SABER_1_42_0;', '').Replace(';BEAT_SABER_1_42_0', '').Replace('BEAT_SABER_1_42_0', ''))</DefineConstants>
     </PropertyGroup>
     <ItemGroup>
-      <Compile Include="$(LegatoSourceRoot)Library\Platform\Authentication\IPlatformAuthenticationProvider.cs;$(LegatoSourceRoot)Library\Platform\Friends\IPlatformFriendsProvider.cs;$(LegatoSourceRoot)Library\Platform\Users\IPlatformUserProvider.cs" />
+      <Compile Include="$(LegatoSourceRoot)Library\Platform\Authentication\IPlatformAuthenticationProvider.cs;$(LegatoSourceRoot)Library\Platform\Friends\IPlatformFriendsProvider.cs;$(LegatoSourceRoot)Library\Platform\Users\IPlatformUserProvider.cs" Condition="'$(LegatoTargetProfile)' != '1.29.0'" />
       <Compile Remove="$(LegatoSourceRoot)Polyfills\GlobalNamespace\BeatmapEditorScenesTransitionSetupData\BeatmapEditorScenesTransitionSetupData.cs" />
       <Compile Remove="$(LegatoSourceRoot)Polyfills\GlobalNamespace\LevelScenesTransitionSetupData\LevelScenesTransitionSetupData.cs" />
       <Compile Remove="$(LegatoSourceRoot)Polyfills\GlobalNamespace\MultiplayerLevelScenesTransitionSetupData\MultiplayerLevelScenesTransitionSetupData.cs" />
@@ -514,8 +523,8 @@
       <Compile Remove="$(LegatoSourceRoot)Polyfills\GlobalNamespace\StandardLevelScenesTransitionSetupData\StandardLevelScenesTransitionSetupData.cs" />
       <Compile Remove="$(LegatoSourceRoot)Polyfills\GlobalNamespace\OculusVRHelper\OculusVRHelperInputFocusPatch.cs" />
       <Compile Remove="$(LegatoSourceRoot)Polyfills\GlobalNamespace\PauseController\PauseControllerHeadsetEventsPatch.cs" />
-      <Compile Remove="$(LegatoSourceRoot)Polyfills\GlobalNamespace\BeatmapCharacteristicSegmentedControlController\BeatmapCharacteristicSelectionSubscription.cs" />
-      <Compile Remove="$(LegatoSourceRoot)Library\Beatmaps\BeatmapMaxScoreCache.cs" />
+      <Compile Remove="$(LegatoSourceRoot)Polyfills\GlobalNamespace\BeatmapCharacteristicSegmentedControlController\BeatmapCharacteristicSelectionSubscription.cs" Condition="'$(LegatoTargetProfile)' != '1.29.0'" />
+      <Compile Remove="$(LegatoSourceRoot)Library\Beatmaps\BeatmapMaxScoreCache.cs" Condition="'$(LegatoTargetProfile)' != '1.29.0'" />
       <Compile Remove="$(LegatoSourceRoot)Polyfills\SiraUtil\Tools\FPFC\**\*.cs" Condition="'$(PluginFolderName)' == 'Mods'" />
     </ItemGroup>
   </Target>

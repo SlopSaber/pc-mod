@@ -1,4 +1,4 @@
-﻿using ScoreSaber.Features.Replays.HarmonyPatches;
+using ScoreSaber.Features.Replays.HarmonyPatches;
 using ScoreSaber.Features.Replays.Legacy;
 using ScoreSaber.Features.Replays.Legacy.UI;
 using ScoreSaber.Features.Replays.Playback;
@@ -37,7 +37,7 @@ namespace ScoreSaber.Features.Replays.Installers {
                     if (_gameplayCoreSceneSetupData.playerSpecificSettings.automaticPlayerHeight)
                         Container.BindInterfacesTo<HeightPlayer>().AsSingle();
                     Container.BindInterfacesAndSelfTo<ReplayTimeSyncController>().AsSingle();
-                    Container.Bind<NonVRReplayUI>().FromNewComponentOnNewGameObject().AsSingle().NonLazy();
+                    Legato.Injection.ComponentBinding.OnNewGameObject(Container.Bind<NonVRReplayUI>()).AsSingle().NonLazy();
                     Container.Bind<IAffinity>().To<CancelScoreControllerBufferFinisher>().AsSingle();
                     Container.Bind<IAffinity>().To<CancelSaberCuttingPatch>().AsSingle();
                 } else {
@@ -46,7 +46,7 @@ namespace ScoreSaber.Features.Replays.Installers {
                     Container.BindInterfacesAndSelfTo<LegacyReplayPlayer>().AsSingle();
                     Container.BindInterfacesTo<LegacyReplayPatches>().AsSingle();
                 }
-                Container.Bind<GameReplayUI>().FromNewComponentOnNewGameObject().AsSingle().NonLazy();
+                Legato.Injection.ComponentBinding.OnNewGameObject(Container.Bind<GameReplayUI>()).AsSingle().NonLazy();
             }
         }
     }

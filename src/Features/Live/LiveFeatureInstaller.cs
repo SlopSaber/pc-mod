@@ -29,7 +29,7 @@ namespace ScoreSaber.Features.Live {
             Container.Bind<CompeteGameplayLauncher>().AsSingle();
             Container.BindInterfacesAndSelfTo<LudusSessionService>().AsSingle().NonLazy();
             Container.BindInterfacesTo<LiveChatOverlayController>().AsSingle().NonLazy();
-            Container.Bind<CompeteFlowCoordinator>().FromNewComponentOnNewGameObject().AsSingle();
+            Legato.Injection.ComponentBinding.OnNewGameObject(Container.Bind<CompeteFlowCoordinator>()).AsSingle();
         }
     }
 }

@@ -9,7 +9,7 @@ namespace ScoreSaber.Features.Replays.Playback {
         private readonly List<AudioListener> _disabledListeners = new List<AudioListener>();
         private readonly Dictionary<Behaviour, bool> _fpfcControllerStates = new Dictionary<Behaviour, bool>();
         private readonly Camera2ReplaySource _camera2Source = new Camera2ReplaySource();
-        private DeactivateVRControllersOnFocusCapture _focusCapture;
+        private Behaviour _focusCapture;
         private bool _focusCaptureWasEnabled;
         private bool _leftWasActive;
         private bool _rightWasActive;
@@ -61,16 +61,16 @@ namespace ScoreSaber.Features.Replays.Playback {
             _rightWasActive = right.gameObject.activeSelf;
             _leftWasEnabled = left.enabled;
             _rightWasEnabled = right.enabled;
-            _leftWasAutoplay = left.autoPlayActive;
-            _rightWasAutoplay = right.autoPlayActive;
+            _leftWasAutoplay = Legato.XR.ManualVrControl.Autoplay(left);
+            _rightWasAutoplay = Legato.XR.ManualVrControl.Autoplay(right);
 
-            _focusCapture = _controllers.GetComponent<DeactivateVRControllersOnFocusCapture>();
+            _focusCapture = Legato.XR.ManualVrControl.FocusCapture(_controllers);
             if (_focusCapture != null) {
                 _focusCaptureWasEnabled = _focusCapture.enabled;
                 _focusCapture.enabled = false;
             }
 
-            _controllers.SetupAutoplayForAllControllers();
+            Legato.XR.ManualVrControl.Prepare(_controllers);
             left.gameObject.SetActive(true);
             right.gameObject.SetActive(true);
             _sabersPrepared = true;
@@ -165,12 +165,12 @@ namespace ScoreSaber.Features.Replays.Playback {
             var left = _controllers.leftHandVRController;
             var right = _controllers.rightHandVRController;
             if (left != null) {
-                left.autoPlayActive = _leftWasAutoplay;
+                Legato.XR.ManualVrControl.SetAutoplay(left, _leftWasAutoplay);
                 left.enabled = _leftWasEnabled;
                 left.gameObject.SetActive(_leftWasActive);
             }
             if (right != null) {
-                right.autoPlayActive = _rightWasAutoplay;
+                Legato.XR.ManualVrControl.SetAutoplay(right, _rightWasAutoplay);
                 right.enabled = _rightWasEnabled;
                 right.gameObject.SetActive(_rightWasActive);
             }

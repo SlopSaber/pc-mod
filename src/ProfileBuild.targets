@@ -1,16 +1,17 @@
 <Project>
   <PropertyGroup>
     <_ScoreSaberProfileManifest>$(IntermediateOutputPath)profiles\$(ScoreSaberTargetVersion)\manifest.json</_ScoreSaberProfileManifest>
+    <_ScoreSaberBaseManifest>$(ManifestPath)</_ScoreSaberBaseManifest>
+    <ManifestPath>$(_ScoreSaberProfileManifest)</ManifestPath>
   </PropertyGroup>
   <ItemGroup>
-    <EmbeddedResource Remove="$(ManifestPath)" />
+    <EmbeddedResource Remove="$(_ScoreSaberBaseManifest)" />
     <EmbeddedResource Include="$(_ScoreSaberProfileManifest)" LogicalName="$(AssemblyName).manifest.json" />
   </ItemGroup>
-  <Target Name="GenerateScoreSaberProfileManifest" BeforeTargets="PrepareForBuild">
+  <Target Name="GenerateScoreSaberProfileManifest" BeforeTargets="BSMT_StartBSIPA;PrepareForBuild">
     <PropertyGroup>
-      <_ScoreSaberProfileVersion Condition="'$(GameVersion)' != ''">$(GameVersion)</_ScoreSaberProfileVersion>
-      <_ScoreSaberProfileVersion Condition="'$(_ScoreSaberProfileVersion)' == ''">$(LegatoTargetVersion)</_ScoreSaberProfileVersion>
-      <_ScoreSaberManifestText>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)\$(ManifestPath)'))</_ScoreSaberManifestText>
+      <_ScoreSaberProfileVersion>$(LegatoTargetVersion)</_ScoreSaberProfileVersion>
+      <_ScoreSaberManifestText>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)\$(_ScoreSaberBaseManifest)'))</_ScoreSaberManifestText>
       <_ScoreSaberManifestText>$([System.Text.RegularExpressions.Regex]::Replace('$(_ScoreSaberManifestText)', '&quot;gameVersion&quot;\s*:\s*&quot;[^&quot;]+&quot;', '&quot;gameVersion&quot;: &quot;$(_ScoreSaberProfileVersion)&quot;'))</_ScoreSaberManifestText>
     </PropertyGroup>
     <MakeDir Directories="$([System.IO.Path]::GetDirectoryName('$(_ScoreSaberProfileManifest)'))" />

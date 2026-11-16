@@ -4,10 +4,6 @@
     <_ScoreSaberBaseManifest>$(ManifestPath)</_ScoreSaberBaseManifest>
     <ManifestPath>$(_ScoreSaberProfileManifest)</ManifestPath>
   </PropertyGroup>
-  <ItemGroup>
-    <EmbeddedResource Remove="$(_ScoreSaberBaseManifest)" />
-    <EmbeddedResource Include="$(_ScoreSaberProfileManifest)" LogicalName="$(AssemblyName).manifest.json" />
-  </ItemGroup>
   <Target Name="GenerateScoreSaberProfileManifest" BeforeTargets="BSMT_StartBSIPA;PrepareForBuild">
     <PropertyGroup>
       <_ScoreSaberProfileVersion>$(LegatoTargetVersion)</_ScoreSaberProfileVersion>

@@ -189,18 +189,22 @@ namespace ScoreSaber.Features.Replays {
                 var constructor = parametersType.GetConstructors().Single(method => method.GetParameters().FirstOrDefault()?.Name == "gameMode");
                 var arguments = constructor.GetParameters().Select(parameter => parameter.Name switch {
                     "gameMode" => (object)GameModes.ReplayName,
-                    "beatmapKey" => beatmapKey,
-                    "beatmapLevel" => beatmapLevel,
+                    "beatmapKey" or "difficultyBeatmap" => Legato.Beatmaps.ReplayLaunchValues.Key(beatmapKey),
+                    "beatmapLevel" or "previewBeatmapLevel" => Legato.Beatmaps.ReplayLaunchValues.Level(beatmapLevel),
                     "overrideEnvironmentSettings" => environmentSettings,
-                    "overrideColorScheme" => colorScheme,
+                    "overrideColorScheme" or "beatmapOverrideColorScheme" => colorScheme,
                     "playerOverrideLightshowColors" => overrideLightshowColors,
                     "gameplayModifiers" => gameplayModifiers,
                     "playerSpecificSettings" => playerSettings,
                     "environmentsListModel" => _environmentsListModel,
                     "gameplayAdditionalInformation" => new GameplayAdditionalInformation("Exit Replay"),
-                    "beforeSceneSwitchToGameplayCallback" => beforeSceneSwitch,
+                    "backButtonText" => "Exit Replay",
+                    "useTestNoteCutSoundEffects" or "startPaused" => false,
+                    "beforeSceneSwitchToGameplayCallback" or "beforeSceneSwitchCallback" => beforeSceneSwitch,
                     "levelFinishedCallback" => (Action<StandardLevelScenesTransitionSetupData, LevelCompletionResults>)ReplayEnd,
-                    "practiceSettings" or "afterSceneSwitchToGameplayCallback" or "levelRestartedCallback" or "beatmapLevelData" => null,
+                    "practiceSettings" or "afterSceneSwitchToGameplayCallback" or "afterSceneSwitchCallback"
+                        or "levelRestartedCallback" or "beatmapLevelData" or "recordingToolData" => null,
+                    _ when parameter.HasDefaultValue => parameter.DefaultValue,
                     _ => throw new NotSupportedException($"Unsupported Heck replay launch parameter: {parameter.Name}")
                 }).ToArray();
                 var startParameters = constructor.Invoke(arguments);

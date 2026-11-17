@@ -10,6 +10,7 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <Platforms>AnyCPU;BS1.29.0;BS1.37.1;BS1.38.0;BS1.40.0;BS1.42.0</Platforms>
     <LegatoEnableNativeTypeAliases>true</LegatoEnableNativeTypeAliases>
+    <LegatoEnableReplayLaunchValues>true</LegatoEnableReplayLaunchValues>
     <LegatoEnableManualVrControl>true</LegatoEnableManualVrControl>
     <LegatoEnableSteamAuthentication>true</LegatoEnableSteamAuthentication>
     <LegatoEnableSteamIdentity>true</LegatoEnableSteamIdentity>
@@ -496,7 +497,7 @@
     <OutputCopy Include="$(OutputPath)$(AssemblyName).dll" OutputPath="Plugins\$(AssemblyName).dll" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="LegatoBS" VersionOverride="0.1.2-local.285" PrivateAssets="all" />
+    <PackageReference Include="LegatoBS" VersionOverride="0.1.2-local.334" PrivateAssets="all" />
     <PackageReference Include="BeatSaberModdingTools.Tasks">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>build; contentfiles; analyzers; buildtransitive</IncludeAssets>

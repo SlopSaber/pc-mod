@@ -11,7 +11,11 @@ namespace Legato {
     internal sealed class CharacteristicSelectionSubscription : IDisposable {
         private readonly BeatmapCharacteristicSegmentedControlController _controller;
         private readonly Action _callback;
+#if LEGATO_SCRIPTABLE_CHARACTERISTICS
+        private readonly Action<BeatmapCharacteristicSegmentedControlController, BeatmapCharacteristicSO> _handler;
+#else
         private readonly Action<BeatmapCharacteristicSegmentedControlController, BeatmapCharacteristic> _handler;
+#endif
 
         internal CharacteristicSelectionSubscription(BeatmapCharacteristicSegmentedControlController controller, Action callback) {
             _controller = controller;

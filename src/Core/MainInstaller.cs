@@ -7,7 +7,9 @@ using ScoreSaber.Features.MainMenu;
 using ScoreSaber.Features.Players;
 using ScoreSaber.Features.Replays;
 using ScoreSaber.Features.ScoreSubmission;
+#if !LEGATO_BEFORE_MULTIPLAYER
 using ScoreSaber.Features.Multiplayer;
+#endif
 using Zenject;
 
 namespace ScoreSaber.Core {
@@ -25,8 +27,12 @@ namespace ScoreSaber.Core {
             Container.Install<LeaderboardFeatureInstaller>();
             Container.Install<LiveFeatureInstaller>();
             Container.Install<MainMenuFeatureInstaller>();
+#if LEGATO_BEFORE_MULTIPLAYER
+            Container.Bind<ICoroutineStarter>().To<Legato.Coroutines.SharedCoroutineStarterAdapter>().AsSingle();
+#else
             Container.BindInterfacesTo<MultiplayerSessionController>().AsSingle();
             Container.BindInterfacesTo<MultiplayerLeaderboardController>().AsSingle();
+#endif
         }
 
         partial void InstallGameBindings();

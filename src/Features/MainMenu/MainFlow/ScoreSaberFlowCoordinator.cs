@@ -14,10 +14,18 @@ namespace ScoreSaber.Features.MainMenu.MainFlow {
         private GlobalViewController _globalViewController;
         FlowCoordinator IScoreSaberFlowCoordinator.FlowCoordinator => this;
 
+#if LEGATO_HMUI_ACTIVATION_ENUMS
+        protected override void DidActivate(bool firstActivation, ActivationType activationType) {
+#else
         protected override void DidActivate(bool firstActivation, bool addedToHierarchy, bool screenSystemEnabling) {
+#endif
 
             if (firstActivation) {
+#if LEGATO_HMUI_ACTIVATION_ENUMS
+                title = "ScoreSaber";
+#else
                 SetTitle("ScoreSaber");
+#endif
                 showBackButton = true;
                 ProvideInitialViewControllers(_globalViewController, _teamViewController, _faqViewController);
             }
@@ -37,8 +45,13 @@ namespace ScoreSaber.Features.MainMenu.MainFlow {
 
         protected override void BackButtonWasPressed(ViewController topViewController) {
 
+#if LEGATO_HMUI_ACTIVATION_ENUMS
+            SetLeftScreenViewController(null, true);
+            SetRightScreenViewController(null, true);
+#else
             SetLeftScreenViewController(null, ViewController.AnimationType.None);
             SetRightScreenViewController(null, ViewController.AnimationType.None);
+#endif
             _lastFlowCoordinator.DismissFlowCoordinator(this);
         }
 

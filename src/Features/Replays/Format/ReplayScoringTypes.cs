@@ -50,16 +50,23 @@ namespace ScoreSaber.Features.Replays.Format {
             return gameVersion < RelevantGameVersions.Version_1_40_9 ? ScoringTypeEra.From1_40_0 : ScoringTypeEra.From1_40_9;
         }
 
-        internal static bool Matches(int storedScoringType, ScoringTypeEra storedEra, NoteData.ScoringType gameScoringType) {
+        internal static int GetScoringType(NoteData noteData) =>
+#if LEGATO_BEFORE_MULTIPLAYER
+            (int)(noteData.noteType == NoteType.Bomb ? ScoringType_pre1_40.NoScore : ScoringType_pre1_40.Normal);
+#else
+            (int)noteData.scoringType;
+#endif
+
+        internal static bool Matches(int storedScoringType, ScoringTypeEra storedEra, int gameScoringType) {
             if (storedEra == GameEra) {
-                return storedScoringType == (int)gameScoringType;
+                return storedScoringType == gameScoringType;
             }
 
             NoteParts storedParts = Parts(storedScoringType, storedEra);
-            NoteParts gameParts = Parts((int)gameScoringType, GameEra);
+            NoteParts gameParts = Parts(gameScoringType, GameEra);
             // partless values line up in every era
             return storedParts == NoteParts.None || gameParts == NoteParts.None
-                ? storedScoringType == (int)gameScoringType
+                ? storedScoringType == gameScoringType
                 : (storedParts & gameParts) != 0;
         }
 

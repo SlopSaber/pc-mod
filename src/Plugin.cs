@@ -51,10 +51,15 @@ namespace ScoreSaber {
             zenjector.Install<MainInstaller>(Location.Menu);
             zenjector.Install<ImberInstaller>(Location.StandardPlayer);
             zenjector.Install<PlaybackInstaller>(Location.StandardPlayer);
+#if LEGATO_BEFORE_MULTIPLAYER
+            zenjector.Install<RecordInstaller, StandardGameplaySceneSetup>();
+            zenjector.Install<LiveGameplayInstaller, StandardGameplaySceneSetup>();
+#else
             zenjector.Install<RecordInstaller, StandardGameplayInstaller>();
             zenjector.Install<RecordInstaller, MultiplayerLocalActivePlayerInstaller>();
             zenjector.Install<LiveGameplayInstaller, StandardGameplayInstaller>();
             zenjector.Install<LiveGameplayInstaller, MultiplayerLocalActivePlayerInstaller>();
+#endif
             zenjector.UseHttpService(HttpServiceType.UnityWebRequests);
             zenjector.UseAutoBinder();
 

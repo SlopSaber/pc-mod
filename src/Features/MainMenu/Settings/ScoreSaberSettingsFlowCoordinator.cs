@@ -16,10 +16,18 @@ namespace ScoreSaber.Features.MainMenu.Settings {
         private SettingsService _settings;
         FlowCoordinator IScoreSaberFlowCoordinator.FlowCoordinator => this;
 
+#if LEGATO_HMUI_ACTIVATION_ENUMS
+        protected override void DidActivate(bool firstActivation, ActivationType activationType) {
+#else
         protected override void DidActivate(bool firstActivation, bool addedToHierarchy, bool screenSystemEnabling) {
+#endif
 
             if (firstActivation) {
+#if LEGATO_HMUI_ACTIVATION_ENUMS
+                title = "ScoreSaber Settings";
+#else
                 SetTitle("ScoreSaber Settings");
+#endif
                 showBackButton = true;
                 ProvideInitialViewControllers(_mainSettingsHandlerViewController);
             }
@@ -37,8 +45,13 @@ namespace ScoreSaber.Features.MainMenu.Settings {
 
         protected override void BackButtonWasPressed(ViewController topViewController) {
 
+#if LEGATO_HMUI_ACTIVATION_ENUMS
+            SetLeftScreenViewController(null, true);
+            SetRightScreenViewController(null, true);
+#else
             SetLeftScreenViewController(null, ViewController.AnimationType.None);
             SetRightScreenViewController(null, ViewController.AnimationType.None);
+#endif
             _settings.Save();
             _lastFlowCoordinator.DismissFlowCoordinator(this);
             _leaderboardSession.RefreshFromFirstPage();

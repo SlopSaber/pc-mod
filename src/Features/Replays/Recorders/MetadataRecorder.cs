@@ -47,7 +47,11 @@ namespace ScoreSaber.Features.Replays.Recorders {
                 Characteristic = _gameplayCoreSceneSetupData.GetBeatmapKey().CharacteristicSerializedName(),
                 Environment = _gameplayCoreSceneSetupData.GetEnvironmentSerializedName(),
                 Modifiers = GetModifierList(_gameplayCoreSceneSetupData.gameplayModifiers),
+#if LEGATO_BEFORE_MULTIPLAYER
+                NoteSpawnOffset = _beatmapObjectSpawnControllerInitData.noteJumpStartBeatOffset,
+#else
                 NoteSpawnOffset = _beatmapObjectSpawnControllerInitData.noteJumpValue,
+#endif
                 LeftHanded = _gameplayCoreSceneSetupData.playerSpecificSettings.leftHanded,
                 InitialHeight = _gameplayCoreSceneSetupData.playerSpecificSettings.playerHeight,
                 RoomRotation = _roomSettings.Rotation,

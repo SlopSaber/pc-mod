@@ -28,6 +28,7 @@
     <ScoreSaberDetectedGameVersionRaw Condition="'$(ScoreSaberDetectedGameVersionRaw)' == '' AND '$(ScoreSaberSelectedBeatSaberDir)' != ''">$([System.IO.Path]::GetFileName($([System.Text.RegularExpressions.Regex]::Replace('$(ScoreSaberSelectedBeatSaberDir)', '[\\/]+$', ''))))</ScoreSaberDetectedGameVersionRaw>
     <ScoreSaberDetectedGameVersion Condition="'$(ScoreSaberDetectedGameVersionRaw)' != ''">$([System.Text.RegularExpressions.Regex]::Replace('$(ScoreSaberDetectedGameVersionRaw)', '_.*$', ''))</ScoreSaberDetectedGameVersion>
     <ScoreSaberSelectedDirectoryVersion Condition="'$(ScoreSaberSelectedBeatSaberDir)' != ''">$([System.IO.Path]::GetFileName($([System.Text.RegularExpressions.Regex]::Replace('$(ScoreSaberSelectedBeatSaberDir)', '[\\/]+$', ''))))</ScoreSaberSelectedDirectoryVersion>
+    <ScoreSaberDetectedTargetVersion Condition="'$(ScoreSaberDetectedGameVersion)' == '1.11.1'">1.11.1</ScoreSaberDetectedTargetVersion>
     <ScoreSaberDetectedTargetVersion Condition="(('$(ScoreSaberDetectedTargetVersion)' == '' AND '$(ScoreSaberSelectedDirectoryVersion)' == '1.45.3') AND '$(GameVersion)' != '1.46.0') OR (('$(ScoreSaberDetectedTargetVersion)' == '' AND '$(ScoreSaberSelectedDirectoryVersion)' == '1.46.0') AND '$(GameVersion)' == '1.46.0')">1.45.3</ScoreSaberDetectedTargetVersion>
     <ScoreSaberDetectedTargetVersion Condition="(('$(ScoreSaberDetectedTargetVersion)' == '' AND '$(ScoreSaberDetectedGameVersion)' == '1.45.3') AND '$(GameVersion)' != '1.46.0') OR (('$(ScoreSaberDetectedTargetVersion)' == '' AND '$(ScoreSaberDetectedGameVersion)' == '1.46.0') AND '$(GameVersion)' == '1.46.0')">1.45.3</ScoreSaberDetectedTargetVersion>
     <ScoreSaberDetectedTargetVersion Condition="'$(ScoreSaberDetectedTargetVersion)' == '' AND $([System.Text.RegularExpressions.Regex]::IsMatch('$(ScoreSaberDetectedGameVersion)', '^1\.29\.[01]$'))">1.29.0</ScoreSaberDetectedTargetVersion>
@@ -52,6 +53,7 @@
     <DisableCopyToGame>false</DisableCopyToGame>
     <LegatoSourceVersion>1.44.1</LegatoSourceVersion>
     <LegatoTargetVersion>1.44.1</LegatoTargetVersion>
+    <LegatoTargetVersion Condition="'$(ScoreSaberTargetVersion)' == '1.11.1'">1.11.1</LegatoTargetVersion>
     <LegatoTargetVersion Condition="('$(ScoreSaberTargetVersion)' == '1.45.3') AND '$(GameVersion)' != '1.46.0'">1.45.3</LegatoTargetVersion>
 <LegatoTargetVersion Condition="('$(ScoreSaberTargetVersion)' == '1.46.0') AND '$(GameVersion)' == '1.46.0'">1.46.0</LegatoTargetVersion>
     <ScoreSaberRefsRoot Condition="'$(ScoreSaberRefsRoot)' == '' AND Exists('$(RepositoryRoot)refs')">$(RepositoryRoot)refs</ScoreSaberRefsRoot>
@@ -84,6 +86,13 @@
     <SignAssembly>false</SignAssembly>
     <ErrorReport>prompt</ErrorReport>
     <Configurations>Debug;Release;Dev</Configurations>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(LegatoTargetVersion)' == '1.11.1'">
+    <LegatoEnablePlatformAuthentication>true</LegatoEnablePlatformAuthentication>
+    <LegatoEnableCoroutines>true</LegatoEnableCoroutines>
+    <LegatoEnableBSML>true</LegatoEnableBSML>
+    <LegatoEnableLeaderboardCore>true</LegatoEnableLeaderboardCore>
+    <LegatoEnableGameSettings>true</LegatoEnableGameSettings>
   </PropertyGroup>
   <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
     <OutputPath>bin\$(ScoreSaberTargetVersion)\Release\</OutputPath>
@@ -125,6 +134,7 @@
   <ItemGroup>
     <Reference Include="System.IO.Compression" HintPath="$(BeatSaberDir)\Beat Saber_Data\Managed\System.IO.Compression.dll" Private="false" />
     <Reference Include="System.Net.Http" HintPath="$(BeatSaberDir)\Beat Saber_Data\Managed\System.Net.Http.dll" Private="false" />
+    <Reference Include="OculusPlatform" HintPath="$(GameReferences)\Beat Saber_Data\Managed\OculusPlatform.dll" Private="false" Condition="'$(LegatoTargetVersion)' == '1.11.1'" />
     <Reference Include="AdditionalContentModel.Interfaces" Condition="Exists('$(GameReferences)\Beat Saber_Data\Managed\AdditionalContentModel.Interfaces.dll')">
       <HintPath>$(GameReferences)\Beat Saber_Data\Managed\AdditionalContentModel.Interfaces.dll</HintPath>
       <Private>False</Private>
@@ -497,7 +507,8 @@
     <OutputCopy Include="$(OutputPath)$(AssemblyName).dll" OutputPath="Plugins\$(AssemblyName).dll" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="LegatoBS" VersionOverride="0.1.2-chaos.37" PrivateAssets="all" />
+    <PackageReference Include="LegatoBS" VersionOverride="0.1.2-chaos.37" PrivateAssets="all" Condition="'$(LegatoTargetVersion)' != '1.11.1'" />
+    <PackageReference Include="LegatoBS" VersionOverride="0.1.2-chaos.196" PrivateAssets="all" Condition="'$(LegatoTargetVersion)' == '1.11.1'" />
     <PackageReference Include="BeatSaberModdingTools.Tasks">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>build; contentfiles; analyzers; buildtransitive</IncludeAssets>
@@ -510,7 +521,11 @@
   <Target Name="ScoreSaberRemoveObsoleteLegatoPolyfills" BeforeTargets="CoreCompile" DependsOnTargets="LegatoAddOptionalSources">
     <ItemGroup>
       <Compile Include="Compatibility\ScoreSaber\**\Versions\$(LegatoTargetProfile)\**\*.cs" />
-      <Compile Remove="Compatibility\Latest\**\*.cs" Condition="'$(LegatoTargetProfile)' == '1.29.0'" />
+      <Compile Remove="Compatibility\Latest\**\*.cs" Condition="'$(LegatoTargetProfile)' == '1.29.0' OR '$(LegatoTargetProfile)' == '1.11.1'" />
+      <Compile Include="$(LegatoSourceRoot)Polyfills\GlobalNamespace\GameMode\GameModes.cs"
+               Condition="'$(LegatoTargetProfile)' == '1.11.1'" />
+      <Compile Remove="Compatibility\ScoreSaber\Features\Multiplayer\**\*.cs;Features\Multiplayer\**\*.cs"
+               Condition="'$(LegatoTargetProfile)' == '1.11.1'" />
       <Compile Remove="Compatibility\Latest\GamePlatformAdapter.cs"
                Condition="'$(LegatoTargetProfile)' == '1.37.1' OR '$(LegatoTargetProfile)' == '1.38.0' OR '$(LegatoTargetProfile)' == '1.40.0'" />
       <Compile Remove="$(LegatoSourceRoot)Library\Platform\GamePlatformAdapter.cs" />

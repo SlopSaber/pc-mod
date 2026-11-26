@@ -29,6 +29,10 @@ namespace ScoreSaber.Features.Leaderboards {
         private BeatmapKey _pendingBeatmapKey;
         private bool _firstParseScheduled;
 
+#if LEGATO_BEFORE_MULTIPLAYER
+        public void OnLeaderboardSet(IDifficultyBeatmap difficultyBeatmap) => OnLeaderboardSet(new BeatmapKey(difficultyBeatmap));
+#endif
+
         public void OnLeaderboardSet(BeatmapKey beatmapKey) {
             if (!ScoreSaberBeatmapKey.IsSupported(beatmapKey)) {
                 _pendingBeatmapKey = beatmapKey;

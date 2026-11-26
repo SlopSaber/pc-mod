@@ -47,14 +47,25 @@ namespace ScoreSaber.Features.ScoreSubmission {
         }
 
         public void Initialize() {
+#if LEGATO_BEFORE_MULTIPLAYER
+            _scoreSubmissionService.RegisterCallbacks(HandleStandardLevelFinished);
+#else
             _scoreSubmissionService.RegisterCallbacks(HandleStandardLevelFinished, HandleMultiplayerLevelFinished);
+#endif
         }
 
         private void HandleStandardLevelFinished(StandardLevelScenesTransitionSetupData transition, LevelCompletionResults results) {
+#if LEGATO_BEFORE_MULTIPLAYER
+            string gameMode = GameModes.IsSoloOrPractice(transition) || _competeGameplayState.IsLiveGameplayActive ? "Solo" : string.Empty;
+            bool practicing = GameModes.IsPractice(transition);
+#else
             string gameMode = GameModes.Name(transition.gameMode);
-            HandleLevelFinished(new ScoreSubmissionRequest(gameMode, transition.GetBeatmapLevel(), transition.GetBeatmapKey(), results, transition.practiceSettings != null, GetCurrentSongTime()));
+            bool practicing = transition.practiceSettings != null;
+#endif
+            HandleLevelFinished(new ScoreSubmissionRequest(gameMode, transition.GetBeatmapLevel(), transition.GetBeatmapKey(), results, practicing, GetCurrentSongTime()));
         }
 
+#if !LEGATO_BEFORE_MULTIPLAYER
         private void HandleMultiplayerLevelFinished(MultiplayerLevelScenesTransitionSetupData transition, MultiplayerResultsData resultsData) {
             if (transition.GetBeatmapLevel() == null) {
                 return;
@@ -72,6 +83,7 @@ namespace ScoreSaber.Features.ScoreSubmission {
             string gameMode = GameModes.Name(transition.gameMode);
             HandleLevelFinished(new ScoreSubmissionRequest(gameMode, transition.GetBeatmapLevel(), transition.GetBeatmapKey(), multiplayerResults.levelCompletionResults, false, GetCurrentSongTime()));
         }
+#endif
 
         private void HandleLevelFinished(ScoreSubmissionRequest request) {
             try {

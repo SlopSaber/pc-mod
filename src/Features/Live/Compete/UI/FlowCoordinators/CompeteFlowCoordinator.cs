@@ -18,9 +18,15 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Zenject;
+#if !LEGATO_HMUI_ACTIVATION_ENUMS
+using PanelAnimation = HMUI.ViewController.AnimationType;
+#endif
 
 namespace ScoreSaber.Features.Live.Compete.UI.FlowCoordinators {
     internal class CompeteFlowCoordinator : FlowCoordinator {
+#if LEGATO_HMUI_ACTIVATION_ENUMS
+        private enum PanelAnimation { None, In, Out }
+#endif
         private const int LoadingTransitionDelayMs = 450;
 
         internal event Action DidFinishEvent;
@@ -105,17 +111,30 @@ namespace ScoreSaber.Features.Live.Compete.UI.FlowCoordinators {
             _competeGameplayState.LiveGameplayActiveChanged += LiveGameplayActiveChanged;
         }
 
+#if LEGATO_HMUI_ACTIVATION_ENUMS
+        protected override void DidActivate(bool firstActivation, ActivationType activationType) {
+#else
         protected override void DidActivate(bool firstActivation, bool addedToHierarchy, bool screenSystemEnabling) {
+#endif
             SubscribeTournamentBrowserEvents();
 
             if (firstActivation) {
-                SetTitle("ScoreSaber Compete", ViewController.AnimationType.None);
+#if LEGATO_HMUI_ACTIVATION_ENUMS
+                title = "ScoreSaber Compete";
+#else
+                SetTitle("ScoreSaber Compete", PanelAnimation.None);
+#endif
                 showBackButton = true;
                 ProvideInitialViewControllers(_modeSelectionViewController);
             }
         }
 
+#if LEGATO_HMUI_ACTIVATION_ENUMS
+        protected override void DidDeactivate(DeactivationType deactivationType) {
+            bool removedFromHierarchy = deactivationType == DeactivationType.RemovedFromHierarchy;
+#else
         protected override void DidDeactivate(bool removedFromHierarchy, bool screenSystemDisabling) {
+#endif
             UnsubscribeTournamentBrowserEvents();
 
             if (removedFromHierarchy) {
@@ -132,8 +151,8 @@ namespace ScoreSaber.Features.Live.Compete.UI.FlowCoordinators {
                 _loadingCancellation?.Cancel();
                 RestoreMenuLeaderboard();
                 _ludusSession.ReturnToPublicPresence();
-                SetLeftScreenViewController(null, ViewController.AnimationType.None);
-                SetRightScreenViewController(null, ViewController.AnimationType.None);
+                SetLeftPanel(null, PanelAnimation.None);
+                SetRightPanel(null, PanelAnimation.None);
             }
         }
 
@@ -301,8 +320,8 @@ namespace ScoreSaber.Features.Live.Compete.UI.FlowCoordinators {
                         showColorSchemesSettings: true,
                         showMultiplayer: false,
                         PlayerSettingsPanelController.PlayerSettingsPanelLayout.Singleplayer);
-                    SetLeftScreenViewController(_gameplaySetupViewController, ViewController.AnimationType.In);
-                    ShowPlayersPanel(ViewController.AnimationType.In);
+                    SetLeftPanel(_gameplaySetupViewController, PanelAnimation.In);
+                    ShowPlayersPanel(PanelAnimation.In);
                 },
                 RoomTransitionFinished,
                 failed);
@@ -448,7 +467,7 @@ namespace ScoreSaber.Features.Live.Compete.UI.FlowCoordinators {
             _roomViewController.SetRoom(room);
             _playerListViewController.SetRoom(room);
             if (_rightPanelShowingLeaderboard && songChanged && !RefreshRoomLeaderboard()) {
-                ShowPlayersPanel(ViewController.AnimationType.In);
+                ShowPlayersPanel(PanelAnimation.In);
             }
             _roomUiPending = false;
             _roomUiPendingSongChanged = false;
@@ -542,30 +561,44 @@ namespace ScoreSaber.Features.Live.Compete.UI.FlowCoordinators {
             if (returnToPublicPresence) {
                 _ludusSession.ReturnToPublicPresence();
             }
-            SetLeftScreenViewController(null, ViewController.AnimationType.Out);
-            SetRightScreenViewController(null, ViewController.AnimationType.Out);
+            SetLeftPanel(null, PanelAnimation.Out);
+            SetRightPanel(null, PanelAnimation.Out);
             _roomTransitioning = true;
             this.DismissView(_roomViewController, RoomTransitionFinished).RunTask();
         }
 
-        private void ShowPlayersPanel() => ShowPlayersPanel(ViewController.AnimationType.In);
+        private void ShowPlayersPanel() => ShowPlayersPanel(PanelAnimation.In);
 
-        private void ShowLeaderboardPanel() => ShowLeaderboardPanel(ViewController.AnimationType.In);
+        private void ShowLeaderboardPanel() => ShowLeaderboardPanel(PanelAnimation.In);
 
-        private void ShowPlayersPanel(ViewController.AnimationType animationType) {
+        private void ShowPlayersPanel(PanelAnimation animationType) {
             _rightPanelShowingLeaderboard = false;
-            SetRightScreenViewController(_playerListViewController, animationType);
+            SetRightPanel(_playerListViewController, animationType);
         }
 
-        private void ShowLeaderboardPanel(ViewController.AnimationType animationType) {
+        private void ShowLeaderboardPanel(PanelAnimation animationType) {
             _rightPanelShowingLeaderboard = true;
             if (!RefreshRoomLeaderboard()) {
                 ShowPlayersPanel(animationType);
                 return;
             }
 
-            SetRightScreenViewController(_platformLeaderboardViewController, animationType);
+            SetRightPanel(_platformLeaderboardViewController, animationType);
         }
+
+        private void SetLeftPanel(ViewController controller, PanelAnimation animation) =>
+#if LEGATO_HMUI_ACTIVATION_ENUMS
+            SetLeftScreenViewController(controller, animation == PanelAnimation.None);
+#else
+            SetLeftScreenViewController(controller, animation);
+#endif
+
+        private void SetRightPanel(ViewController controller, PanelAnimation animation) =>
+#if LEGATO_HMUI_ACTIVATION_ENUMS
+            SetRightScreenViewController(controller, animation == PanelAnimation.None);
+#else
+            SetRightScreenViewController(controller, animation);
+#endif
 
         private bool RefreshRoomLeaderboard() {
             CompeteSongSelection song = _selectedRoom?.Song;

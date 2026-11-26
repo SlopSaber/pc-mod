@@ -209,7 +209,7 @@ namespace ScoreSaber.Features.Replays.Format {
             return this == other;
         }
 
-        internal bool MatchesScoringType(NoteData.ScoringType comparedScoringType, Hive.Versioning.Version gameVersion) {
+        internal bool MatchesScoringType(int comparedScoringType, Hive.Versioning.Version gameVersion) {
             if (ScoringType is int scoringType) {
                 return ReplayScoringTypes.Matches(scoringType, ReplayScoringTypes.EraOf(gameVersion), comparedScoringType);
             }

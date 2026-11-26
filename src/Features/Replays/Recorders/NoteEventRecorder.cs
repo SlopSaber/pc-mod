@@ -39,7 +39,7 @@ namespace ScoreSaber.Features.Replays.Recorders {
                 ColorType = (int)noteData.colorType,
                 CutDirection = (int)noteData.cutDirection,
                 GameplayType = (int)noteData.gameplayType,
-                ScoringType = (int)noteData.scoringType,
+                ScoringType = ReplayScoringTypes.GetScoringType(noteData),
                 CutDirectionAngleOffset = noteData.cutDirectionAngleOffset,
             };
 

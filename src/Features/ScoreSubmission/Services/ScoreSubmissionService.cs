@@ -5,33 +5,53 @@ namespace ScoreSaber.Features.ScoreSubmission.Services {
     internal class ScoreSubmissionService {
         private readonly ReplayState _replayState;
         private readonly StandardLevelScenesTransitionSetupData _standardTransition;
+#if !LEGATO_BEFORE_MULTIPLAYER
         private readonly MultiplayerLevelScenesTransitionSetupData _multiplayerTransition;
+        private Action<MultiplayerLevelScenesTransitionSetupData, MultiplayerResultsData> _multiplayerCallback;
+#endif
         private bool _enabled = true;
         private Action<StandardLevelScenesTransitionSetupData, LevelCompletionResults> _standardCallback;
-        private Action<MultiplayerLevelScenesTransitionSetupData, MultiplayerResultsData> _multiplayerCallback;
 
-        public ScoreSubmissionService(ReplayState replayState, StandardLevelScenesTransitionSetupData standardTransition, MultiplayerLevelScenesTransitionSetupData multiplayerTransition) {
+        public ScoreSubmissionService(ReplayState replayState, StandardLevelScenesTransitionSetupData standardTransition
+#if !LEGATO_BEFORE_MULTIPLAYER
+            , MultiplayerLevelScenesTransitionSetupData multiplayerTransition
+#endif
+        ) {
             _replayState = replayState;
             _standardTransition = standardTransition;
+#if !LEGATO_BEFORE_MULTIPLAYER
             _multiplayerTransition = multiplayerTransition;
+#endif
             ScoreSubmissionRegistry.Use(this);
         }
 
         internal void RegisterCallbacks(
-            Action<StandardLevelScenesTransitionSetupData, LevelCompletionResults> standardCallback,
-            Action<MultiplayerLevelScenesTransitionSetupData, MultiplayerResultsData> multiplayerCallback) {
-
+            Action<StandardLevelScenesTransitionSetupData, LevelCompletionResults> standardCallback
+#if !LEGATO_BEFORE_MULTIPLAYER
+            , Action<MultiplayerLevelScenesTransitionSetupData, MultiplayerResultsData> multiplayerCallback
+#endif
+        ) {
             ClearCallbacks();
             _standardCallback = standardCallback;
+#if !LEGATO_BEFORE_MULTIPLAYER
             _multiplayerCallback = multiplayerCallback;
+#endif
             ApplyState();
         }
 
         internal void ClearCallbacks() {
-            SetStandardSubscribed(false);
-            SetMultiplayerSubscribed(false);
+            SetSubscribed(false);
             _standardCallback = null;
+#if !LEGATO_BEFORE_MULTIPLAYER
             _multiplayerCallback = null;
+#endif
+        }
+
+        private void SetSubscribed(bool subscribed) {
+            SetStandardSubscribed(subscribed);
+#if !LEGATO_BEFORE_MULTIPLAYER
+            SetMultiplayerSubscribed(subscribed);
+#endif
         }
 
         internal void SetEnabled(bool enabled) {
@@ -40,8 +60,7 @@ namespace ScoreSaber.Features.ScoreSubmission.Services {
         }
 
         internal void SuspendForReplay() {
-            SetStandardSubscribed(false);
-            SetMultiplayerSubscribed(false);
+            SetSubscribed(false);
         }
 
         internal void ResumeAfterReplay() {
@@ -49,9 +68,7 @@ namespace ScoreSaber.Features.ScoreSubmission.Services {
         }
 
         private void ApplyState() {
-            bool shouldSubscribe = _enabled && !_replayState.IsPlaybackEnabled;
-            SetStandardSubscribed(shouldSubscribe);
-            SetMultiplayerSubscribed(shouldSubscribe);
+            SetSubscribed(_enabled && !_replayState.IsPlaybackEnabled);
         }
 
         private void SetStandardSubscribed(bool subscribed) {
@@ -65,6 +82,7 @@ namespace ScoreSaber.Features.ScoreSubmission.Services {
             }
         }
 
+#if !LEGATO_BEFORE_MULTIPLAYER
         private void SetMultiplayerSubscribed(bool subscribed) {
             if (_multiplayerCallback == null) {
                 return;
@@ -75,5 +93,6 @@ namespace ScoreSaber.Features.ScoreSubmission.Services {
                 _multiplayerTransition.didFinishEvent += _multiplayerCallback;
             }
         }
+#endif
     }
 }

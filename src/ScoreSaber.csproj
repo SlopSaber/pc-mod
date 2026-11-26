@@ -508,7 +508,7 @@
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="LegatoBS" VersionOverride="0.1.2-chaos.37" PrivateAssets="all" Condition="'$(LegatoTargetVersion)' != '1.11.1'" />
-    <PackageReference Include="LegatoBS" VersionOverride="0.1.2-chaos.196" PrivateAssets="all" Condition="'$(LegatoTargetVersion)' == '1.11.1'" />
+    <PackageReference Include="LegatoBS" VersionOverride="0.1.2-chaos.198" PrivateAssets="all" Condition="'$(LegatoTargetVersion)' == '1.11.1'" />
     <PackageReference Include="BeatSaberModdingTools.Tasks">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>build; contentfiles; analyzers; buildtransitive</IncludeAssets>
@@ -523,6 +523,12 @@
       <Compile Include="Compatibility\ScoreSaber\**\Versions\$(LegatoTargetProfile)\**\*.cs" />
       <Compile Remove="Compatibility\Latest\**\*.cs" Condition="'$(LegatoTargetProfile)' == '1.29.0' OR '$(LegatoTargetProfile)' == '1.11.1'" />
       <Compile Include="$(LegatoSourceRoot)Polyfills\GlobalNamespace\GameMode\GameModes.cs"
+               Condition="'$(LegatoTargetProfile)' == '1.11.1'" />
+      <Compile Include="$(LegatoSourceRoot)Library\NativeGameState\LegacyReplayGameplay.cs;
+                        $(LegatoSourceRoot)Library\Tracking\CameraPoseTracking.cs;
+                        $(LegatoSourceRoot)Library\XR\Headset\**\*.cs;
+                        $(LegatoSourceRoot)Library\XR\InputFocus\**\*.cs;
+                        $(LegatoSourceRoot)Polyfills\HMUI\FlowCoordinator\FlowCoordinatorExtensions.cs"
                Condition="'$(LegatoTargetProfile)' == '1.11.1'" />
       <Compile Remove="Compatibility\ScoreSaber\Features\Multiplayer\**\*.cs;Features\Multiplayer\**\*.cs"
                Condition="'$(LegatoTargetProfile)' == '1.11.1'" />
@@ -539,6 +545,8 @@
       <Compile Remove="$(LegatoSourceRoot)Polyfills\GlobalNamespace\StandardLevelScenesTransitionSetupData\StandardLevelScenesTransitionSetupData.cs" />
       <Compile Remove="$(LegatoSourceRoot)Polyfills\GlobalNamespace\OculusVRHelper\OculusVRHelperInputFocusPatch.cs" />
       <Compile Remove="$(LegatoSourceRoot)Polyfills\GlobalNamespace\PauseController\PauseControllerHeadsetEventsPatch.cs" />
+      <Compile Include="$(LegatoSourceRoot)Polyfills\GlobalNamespace\PauseController\PauseControllerHeadsetEventsPatch.cs"
+               Condition="'$(LegatoTargetProfile)' == '1.11.1'" />
       <Compile Remove="$(LegatoSourceRoot)Polyfills\GlobalNamespace\BeatmapCharacteristicSegmentedControlController\BeatmapCharacteristicSelectionSubscription.cs" Condition="'$(LegatoTargetProfile)' != '1.29.0'" />
       <Compile Include="$(LegatoSourceRoot)Library\Beatmaps\BeatmapMaxScoreCache.cs" Exclude="@(Compile)" />
       <Compile Remove="$(LegatoSourceRoot)Polyfills\SiraUtil\Tools\FPFC\**\*.cs" Condition="'$(PluginFolderName)' == 'Mods'" />

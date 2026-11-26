@@ -32,11 +32,15 @@ namespace ScoreSaber.Features.Replays.Playback {
 
         private void UpdateMultiplier(int multiplier, float progress) {
 
+#if LEGATO_BEFORE_MULTIPLAYER
+            LegacyReplayGameplay.ApplyRecordedMultiplier(_scoreController, multiplier, progress);
+#else
             var counter = _scoreController._scoreMultiplierCounter;
             counter._multiplier = multiplier;
             counter._multiplierIncreaseMaxProgress = multiplier * 2;
             counter._multiplierIncreaseProgress = (int)(progress * (multiplier * 2));
             FieldAccessor<ScoreController, Action<int, float>>.Get(_scoreController, "multiplierDidChangeEvent").Invoke(multiplier, progress);
+#endif
         }
     }
 }

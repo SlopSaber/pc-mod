@@ -1,4 +1,5 @@
 ﻿using HarmonyLib;
+#if !LEGATO_BEFORE_MULTIPLAYER
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -51,3 +52,4 @@ namespace ScoreSaber.Features.Replays.HarmonyPatches {
         }
     }
 }
+#endif

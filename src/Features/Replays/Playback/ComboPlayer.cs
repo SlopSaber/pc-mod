@@ -13,7 +13,11 @@ namespace ScoreSaber.Features.Replays.Playback {
         private readonly float[] _scoringNoteEventTimes;
         private readonly float[] _comboLossTimes;
         private readonly AnimationClip _comboLostClip;
+#if LEGATO_BEFORE_MULTIPLAYER
+        private const string FullComboLostClipName = "ComboLost";
+#else
         private const string FullComboLostClipName = "FullComboLost";
+#endif
 
         public ComboPlayer(ReplayFile file, ComboController comboController, ComboUIController comboUIController) {
 
@@ -37,35 +41,48 @@ namespace ScoreSaber.Features.Replays.Playback {
 
             int nextIndex = ReplayTimeSearch.CountAtOrBefore(_comboEvents, newTime, comboEvent => comboEvent.Time);
             int combo = nextIndex > 0 ? _comboEvents[nextIndex - 1].Combo : 0;
-            UpdateCombo(newTime, combo);
+            UpdateCombo(newTime, combo, nextIndex);
         }
 
-        private void UpdateCombo(float time, int combo) {
+        private void UpdateCombo(float time, int combo, int nextIndex) {
 
             int cutOrMissRecorded = ReplayTimeSearch.CountBefore(_scoringNoteEventTimes, time);
 
+#if LEGATO_BEFORE_MULTIPLAYER
+            int maximumCombo = 0;
+            for (int index = 0; index < nextIndex; index++)
+                maximumCombo = Math.Max(maximumCombo, _comboEvents[index].Combo);
+            LegacyReplayGameplay.ApplyRecordedCombo(_comboController, combo, maximumCombo);
+#else
             _comboController._combo = combo;
             _comboController._maxCombo = cutOrMissRecorded;
             FieldAccessor<ComboController, Action<int>>.Get(ref _comboController, "comboDidChangeEvent").Invoke(combo);
+#endif
 
             bool didLoseCombo = ReplayTimeSearch.CountBefore(_comboLossTimes, time) > 0;
             var animator = _comboUIController._animator;
+#if LEGATO_BEFORE_MULTIPLAYER
+            int comboLostId = _comboUIController._comboLostID;
+            ref bool comboLost = ref _comboUIController._comboLost;
+#else
             int comboLostId = _comboUIController._comboLostId;
+            ref bool comboLost = ref _comboUIController._fullComboLost;
+#endif
             if ((combo == 0 && cutOrMissRecorded == 0) || !didLoseCombo) {
-                if (_comboUIController._fullComboLost || !animator.enabled) {
+                if (comboLost || !animator.enabled) {
                     animator.enabled = true;
                     animator.Rebind();
                 }
-                _comboUIController._fullComboLost = false;
+                comboLost = false;
             } else {
-                if (!_comboUIController._fullComboLost || animator.enabled) {
+                if (!comboLost || animator.enabled) {
                     animator.ResetTrigger(comboLostId);
                     animator.enabled = false;
                     if (_comboLostClip != null) {
                         _comboLostClip.SampleAnimation(animator.gameObject, Mathf.Max(0f, _comboLostClip.length - Mathf.Epsilon));
                     }
                 }
-                _comboUIController._fullComboLost = true;
+                comboLost = true;
             }
         }
     }

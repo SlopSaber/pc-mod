@@ -24,16 +24,25 @@ namespace ScoreSaber.Features.Replays.Playback {
         private readonly ReplayPresentation _presentation;
         private readonly IReturnToMenuController _returnToMenuController;
         public event Action<VRPoseGroup> DidUpdatePose;
+#if LEGATO_BEFORE_MULTIPLAYER
+        private readonly PlayerController _playerTransforms;
+#else
         private PlayerTransforms _playerTransforms;
+#endif
         private Camera _spectatorCamera;
         private Camera _desktopCamera;
         private bool _saberEnabled = true;
         private Vector3 _spectatorOffset;
 
+#if LEGATO_BEFORE_MULTIPLAYER
+        public PosePlayer(ReplayFile file, MainCamera mainCamera, SaberManager saberManager, IReturnToMenuController returnToMenuController,
+            IFPFCSettings fpfcSettings, PlayerController playerTransforms, RoomSettings roomSettings, SettingsService settings) {
+            _presentation = new ReplayPresentation(playerTransforms);
+#else
         public PosePlayer(ReplayFile file, MainCamera mainCamera, SaberManager saberManager, IReturnToMenuController returnToMenuController, IFPFCSettings fpfcSettings, PlayerTransforms playerTransforms, RoomSettings roomSettings, SettingsService settings, PlayerVRControllersManager controllers) {
-
-            _fpfcSettings = fpfcSettings;
             _presentation = new ReplayPresentation(controllers);
+#endif
+            _fpfcSettings = fpfcSettings;
 
             _mainCamera = mainCamera;
             _saberManager = saberManager;
@@ -59,7 +68,12 @@ namespace ScoreSaber.Features.Replays.Playback {
         private void fpfcSettings_Changed(IFPFCSettings fpfcSettings) {
 
             if (fpfcSettings.Enabled) {
+#if LEGATO_BEFORE_MULTIPLAYER
+                _desktopCamera.transform.localPosition = Vector3.zero;
+                _desktopCamera.transform.localRotation = Quaternion.identity;
+#else
                 _desktopCamera.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+#endif
             } else {
                 _desktopCamera.fieldOfView = _settings.Current.replayCameraFOV;
 
@@ -68,9 +82,14 @@ namespace ScoreSaber.Features.Replays.Playback {
 
         private void SetupCameras() {
 
+#if LEGATO_BEFORE_MULTIPLAYER
+            _desktopCamera = _presentation.CreateDesktopCamera(_mainCamera);
+#endif
             _mainCamera.enabled = false;
             _mainCamera.gameObject.SetActive(false);
+#if !LEGATO_BEFORE_MULTIPLAYER
             _desktopCamera = Resources.FindObjectsOfTypeAll<Camera>().First(x => (x.name == "RecorderCamera"));
+#endif
 
             _desktopCamera.fieldOfView = _settings.Current.replayCameraFOV;
             _desktopCamera.transform.position = new Vector3(_desktopCamera.transform.position.x, _desktopCamera.transform.position.y, _desktopCamera.transform.position.z);
@@ -90,7 +109,9 @@ namespace ScoreSaber.Features.Replays.Playback {
             spectatorObject.transform.rotation = rotation;
             spectatorObject.transform.position = _roomSettings.Center + rotation * _spectatorOffset;
             _spectatorCamera.stereoTargetEye = StereoTargetEyeMask.Both;
+#if !LEGATO_BEFORE_MULTIPLAYER
             _mainCamera.RebuildDepthTextureControllerFor(_spectatorCamera);
+#endif
 
             _spectatorCamera.gameObject.SetActive(true);
             _spectatorCamera.depth = 0;
@@ -139,7 +160,12 @@ namespace ScoreSaber.Features.Replays.Playback {
             float lerpTime = (audioTimeSyncController.songTime - activePose.Time) / Mathf.Max(0.000001f, nextPose.Time - activePose.Time);
 
 
+#if LEGATO_BEFORE_MULTIPLAYER
+            var originParentTransform = ManualVrControl.PoseOrigin(_playerTransforms);
+            ManualVrControl.ApplySaberVisibility(_playerTransforms, _saberEnabled, _saberEnabled);
+#else
             var originParentTransform = _playerTransforms._originParentTransform;
+#endif
 
             if (_saberEnabled) {
 
@@ -165,7 +191,11 @@ namespace ScoreSaber.Features.Replays.Playback {
 
             _presentation.UpdateCameraPose(originParentTransform, localHeadPosition, localHeadRotation);
 
+#if LEGATO_BEFORE_MULTIPLAYER
+            ManualVrControl.ApplyReplayHead(_playerTransforms, originParentTransform, new Pose(localHeadPosition, localHeadRotation));
+#else
             _playerTransforms._headTransform.SetPositionAndRotation(pos, rot);
+#endif
 
             var eulerAngles = rot.eulerAngles;
             Vector3 headRotationOffset = new Vector3(_settings.Current.replayCameraXRotation, _settings.Current.replayCameraYRotation, _settings.Current.replayCameraZRotation);

@@ -5,18 +5,30 @@ using UnityEngine;
 
 namespace ScoreSaber.Features.Replays.Playback {
     internal sealed class ReplayPresentation : IDisposable {
+#if LEGATO_BEFORE_MULTIPLAYER
+        private readonly PlayerController _player;
+        private Camera _ownedDesktopCamera;
+        private MainCamera _originalMainCamera;
+        private Camera _originalCamera;
+        private bool _mainCameraEnabled;
+        private bool _mainCameraActive;
+        private bool _headWasOverridden;
+#else
         private readonly PlayerVRControllersManager _controllers;
+#endif
         private readonly List<AudioListener> _disabledListeners = new List<AudioListener>();
         private readonly Dictionary<Behaviour, bool> _fpfcControllerStates = new Dictionary<Behaviour, bool>();
         private readonly Camera2ReplaySource _camera2Source = new Camera2ReplaySource();
+#if !LEGATO_BEFORE_MULTIPLAYER
         private Behaviour _focusCapture;
         private bool _focusCaptureWasEnabled;
+        private bool _leftWasAutoplay;
+        private bool _rightWasAutoplay;
+#endif
         private bool _leftWasActive;
         private bool _rightWasActive;
         private bool _leftWasEnabled;
         private bool _rightWasEnabled;
-        private bool _leftWasAutoplay;
-        private bool _rightWasAutoplay;
         private bool _sabersPrepared;
         private AudioListener _replayListener;
         private bool _replayListenerWasEnabled;
@@ -28,9 +40,35 @@ namespace ScoreSaber.Features.Replays.Playback {
         private bool _reportedSpectatorRecovery;
         private Legato.XR.CameraPoseTracking _spectatorTracking;
 
+#if LEGATO_BEFORE_MULTIPLAYER
+        public ReplayPresentation(PlayerController player) {
+            _player = player;
+        }
+
+        public Camera CreateDesktopCamera(MainCamera source) {
+            _originalMainCamera = source;
+            _originalCamera = source.camera;
+            _mainCameraEnabled = source.enabled;
+            _mainCameraActive = source.gameObject.activeSelf;
+            var cameraObject = new GameObject("RecorderCamera");
+            cameraObject.transform.SetParent(source.transform.parent, false);
+            var camera = cameraObject.AddComponent<Camera>();
+            camera.CopyFrom(source.camera);
+            UnityEngine.XR.XRDevice.DisableAutoXRCameraTracking(camera, true);
+            _ownedDesktopCamera = camera;
+            return camera;
+        }
+
+        private VRController LeftController => _player.leftSaber._vrController;
+        private VRController RightController => _player.rightSaber._vrController;
+#else
         public ReplayPresentation(PlayerVRControllersManager controllers) {
             _controllers = controllers;
         }
+
+        private VRController LeftController => _controllers.leftHandVRController;
+        private VRController RightController => _controllers.rightHandVRController;
+#endif
 
         public void PrepareSpectatorCamera(Camera camera) {
             _spectatorCamera = camera;
@@ -55,12 +93,23 @@ namespace ScoreSaber.Features.Replays.Playback {
         }
 
         public void PrepareSabers() {
-            var left = _controllers.leftHandVRController;
-            var right = _controllers.rightHandVRController;
+            var left = LeftController;
+            var right = RightController;
+#if LEGATO_BEFORE_MULTIPLAYER
+            _leftWasActive = _player.leftSaber.gameObject.activeSelf;
+            _rightWasActive = _player.rightSaber.gameObject.activeSelf;
+#else
             _leftWasActive = left.gameObject.activeSelf;
             _rightWasActive = right.gameObject.activeSelf;
+#endif
             _leftWasEnabled = left.enabled;
             _rightWasEnabled = right.enabled;
+#if LEGATO_BEFORE_MULTIPLAYER
+            left.enabled = false;
+            right.enabled = false;
+            _headWasOverridden = _player._overrideHeadPos;
+            Legato.XR.ManualVrControl.ApplySaberVisibility(_player, true, true);
+#else
             _leftWasAutoplay = Legato.XR.ManualVrControl.Autoplay(left);
             _rightWasAutoplay = Legato.XR.ManualVrControl.Autoplay(right);
 
@@ -73,6 +122,7 @@ namespace ScoreSaber.Features.Replays.Playback {
             Legato.XR.ManualVrControl.Prepare(_controllers);
             left.gameObject.SetActive(true);
             right.gameObject.SetActive(true);
+#endif
             _sabersPrepared = true;
             Plugin.Log.Info($"Replay saber controllers: left={left.gameObject.activeInHierarchy}, right={right.gameObject.activeInHierarchy}");
         }
@@ -161,20 +211,45 @@ namespace ScoreSaber.Features.Replays.Playback {
             }
             _disabledListeners.Clear();
 
+#if LEGATO_BEFORE_MULTIPLAYER
+            if (_originalMainCamera != null) {
+                _originalMainCamera._camera = _originalCamera;
+                _originalMainCamera.enabled = _mainCameraEnabled;
+                _originalMainCamera.gameObject.SetActive(_mainCameraActive);
+            }
+            if (_ownedDesktopCamera != null) UnityEngine.Object.Destroy(_ownedDesktopCamera.gameObject);
+            if (_spectatorCamera != null) UnityEngine.Object.Destroy(_spectatorCamera.transform.parent.gameObject);
+            if (!_sabersPrepared || _player == null) return;
+#else
             if (!_sabersPrepared || _controllers == null) return;
-            var left = _controllers.leftHandVRController;
-            var right = _controllers.rightHandVRController;
+#endif
+            var left = LeftController;
+            var right = RightController;
             if (left != null) {
+#if !LEGATO_BEFORE_MULTIPLAYER
                 Legato.XR.ManualVrControl.SetAutoplay(left, _leftWasAutoplay);
+#endif
                 left.enabled = _leftWasEnabled;
+#if !LEGATO_BEFORE_MULTIPLAYER
                 left.gameObject.SetActive(_leftWasActive);
+#endif
             }
             if (right != null) {
+#if !LEGATO_BEFORE_MULTIPLAYER
                 Legato.XR.ManualVrControl.SetAutoplay(right, _rightWasAutoplay);
+#endif
                 right.enabled = _rightWasEnabled;
+#if !LEGATO_BEFORE_MULTIPLAYER
                 right.gameObject.SetActive(_rightWasActive);
+#endif
             }
+#if LEGATO_BEFORE_MULTIPLAYER
+            _player._overrideHeadPos = _headWasOverridden;
+            if (_player.leftSaber != null) _player.leftSaber.gameObject.SetActive(_leftWasActive);
+            if (_player.rightSaber != null) _player.rightSaber.gameObject.SetActive(_rightWasActive);
+#else
             if (_focusCapture != null) _focusCapture.enabled = _focusCaptureWasEnabled;
+#endif
         }
     }
 }

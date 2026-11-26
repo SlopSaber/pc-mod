@@ -12,12 +12,20 @@ namespace ScoreSaber.Features.Replays.Playback {
         private ScoreController _scoreController;
         private readonly List<ScoreEvent> _scoreEvents;
         private readonly float[] _scoringNoteEventTimes;
+#if !LEGATO_BEFORE_MULTIPLAYER
         private readonly IGameEnergyCounter _gameEnergyCounter;
+#endif
 
-        public ScorePlayer(ReplayFile file, ScoreController scoreController, IGameEnergyCounter gameEnergyCounter) {
+        public ScorePlayer(ReplayFile file, ScoreController scoreController
+#if !LEGATO_BEFORE_MULTIPLAYER
+            , IGameEnergyCounter gameEnergyCounter
+#endif
+        ) {
 
             _scoreController = scoreController;
+#if !LEGATO_BEFORE_MULTIPLAYER
             _gameEnergyCounter = gameEnergyCounter;
+#endif
             _scoreEvents = file.scoreKeyframes;
             _scoringNoteEventTimes = file.noteKeyframes
                 .Where(ReplayTimeSearch.IsScoringNoteEvent)
@@ -43,7 +51,9 @@ namespace ScoreSaber.Features.Replays.Playback {
 
         public void TimeUpdate(float newTime) {
 
+#if !LEGATO_BEFORE_MULTIPLAYER
             UpdateMultiplier();
+#endif
 
             _nextIndex = ReplayTimeSearch.CountAtOrBefore(_scoreEvents, newTime, scoreEvent => scoreEvent.Time);
 
@@ -55,15 +65,20 @@ namespace ScoreSaber.Features.Replays.Playback {
             }
         }
 
+#if !LEGATO_BEFORE_MULTIPLAYER
         private void UpdateMultiplier() {
 
             var totalMultiplier = _scoreController._gameplayModifiersModel.GetTotalMultiplier(_scoreController._gameplayModifierParams, _gameEnergyCounter.energy);
             _scoreController._prevMultiplierFromModifiers = totalMultiplier;
         }
+#endif
 
         private void UpdateScore(int newScore, int? immediateMaxPossibleScore, float time) {
 
             var immediate = immediateMaxPossibleScore ?? ScoreSaberScoreModel.OldMaxRawScoreForNumberOfNotes(CalculatePostNoteCountForTime(time));
+#if LEGATO_BEFORE_MULTIPLAYER
+            LegacyReplayGameplay.ApplyRecordedScore(_scoreController, newScore, immediate);
+#else
             var multiplier = _scoreController._prevMultiplierFromModifiers;
 
             var newModifiedScore = ScoreModel.GetModifiedScoreForGameplayModifiersScoreMultiplier(newScore, multiplier);
@@ -74,6 +89,7 @@ namespace ScoreSaber.Features.Replays.Playback {
             _scoreController._immediateMaxPossibleModifiedScore = ScoreModel.GetModifiedScoreForGameplayModifiersScoreMultiplier(immediate, multiplier);
 
             FieldAccessor<ScoreController, Action<int, int>>.Get(_scoreController, "scoreDidChangeEvent").Invoke(newScore, newModifiedScore);
+#endif
         }
 
         private int CalculatePostNoteCountForTime(float time) {

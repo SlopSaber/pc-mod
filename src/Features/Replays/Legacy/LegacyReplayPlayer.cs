@@ -19,14 +19,20 @@ namespace ScoreSaber.Features.Replays.Legacy {
 
         private ScoreController _scoreController;
         private readonly ScoreUIController _scoreUIController;
+#if !LEGATO_BEFORE_MULTIPLAYER
         private readonly RelativeScoreAndImmediateRankCounter _relativeScoreAndImmediateRankCounter;
+#endif
         private readonly AudioTimeSyncController _audioTimeSyncController;
         private readonly MainCamera _mainCamera;
         private readonly SaberManager _saberManager;
         private readonly RoomSettings _roomSettings;
         private readonly SettingsService _settings;
         private readonly ReplayPresentation _presentation;
+#if LEGATO_BEFORE_MULTIPLAYER
+        private readonly PlayerController _playerTransforms;
+#else
         private PlayerTransforms _playerTransforms;
+#endif
         private readonly IFPFCSettings _fpfcSettings;
         private ComboController _comboController;
 
@@ -43,18 +49,25 @@ namespace ScoreSaber.Features.Replays.Legacy {
         private int _playbackPreviousScore;
         private List<Z.Keyframe> _keyframes;
 
+#if LEGATO_BEFORE_MULTIPLAYER
+        internal LegacyReplayPlayer(List<Z.Keyframe> keyframes, ScoreController scoreController, AudioTimeSyncController audioTimeSyncController,
+            MainCamera mainCamera, SaberManager saberManager, PlayerController playerTransforms, IFPFCSettings fpfcSettings, RoomSettings roomSettings, SettingsService settings) {
+            _comboController = scoreController;
+            _presentation = new ReplayPresentation(playerTransforms);
+#else
         internal LegacyReplayPlayer(List<Z.Keyframe> keyframes, ScoreController scoreController,
             RelativeScoreAndImmediateRankCounter relativeScoreAndImmediateRankCounter, AudioTimeSyncController audioTimeSyncController,
             MainCamera mainCamera, SaberManager saberManager, PlayerTransforms playerTransforms, IFPFCSettings fpfcSettings, ComboController comboController, RoomSettings roomSettings, SettingsService settings, PlayerVRControllersManager controllers) {
 
-            _fpfcSettings = fpfcSettings;
             _comboController = comboController;
             _presentation = new ReplayPresentation(controllers);
+            _relativeScoreAndImmediateRankCounter = relativeScoreAndImmediateRankCounter;
+#endif
+            _fpfcSettings = fpfcSettings;
 
             _keyframes = keyframes;
             _scoreController = scoreController;
 
-            _relativeScoreAndImmediateRankCounter = relativeScoreAndImmediateRankCounter;
             _audioTimeSyncController = audioTimeSyncController;
             _mainCamera = mainCamera;
             _saberManager = saberManager;
@@ -72,22 +85,37 @@ namespace ScoreSaber.Features.Replays.Legacy {
             _presentation.PrepareSabers();
             _presentation.ReleaseFpfcCursor(_fpfcSettings.Enabled);
             _fpfcSettings.AddChangedListener(fpfcSettings_Changed);
+#if LEGATO_BEFORE_MULTIPLAYER
+            if (_scoreUIController != null)
+                _scoreUIController._initData = new ScoreUIController.InitData(ScoreUIController.ScoreDisplayType.RawScore);
+#else
             ScoreUIController.InitData data = new ScoreUIController.InitData(scoreDisplayType: ScoreUIController.ScoreDisplayType.MultipliedScore);
             _scoreUIController.SetField("_initData", data);
+#endif
         }
 
         private void fpfcSettings_Changed(IFPFCSettings fpfcSettings) {
 
             if (fpfcSettings.Enabled) {
+#if LEGATO_BEFORE_MULTIPLAYER
+                _desktopCamera.transform.localPosition = Vector3.zero;
+                _desktopCamera.transform.localRotation = Quaternion.identity;
+#else
                 _desktopCamera.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+#endif
             }
         }
 
         private void SetupCameras() {
+#if LEGATO_BEFORE_MULTIPLAYER
+            _desktopCamera = _presentation.CreateDesktopCamera(_mainCamera);
+#endif
             _mainCamera.enabled = false;
             _mainCamera.gameObject.SetActive(false);
 
+#if !LEGATO_BEFORE_MULTIPLAYER
             _desktopCamera = Resources.FindObjectsOfTypeAll<Camera>().First(x => (x.name == "RecorderCamera"));
+#endif
 
             _desktopCamera.fieldOfView = _settings.Current.replayCameraFOV;
             _desktopCamera.transform.position = new Vector3(_desktopCamera.transform.position.x, _desktopCamera.transform.position.y, _desktopCamera.transform.position.z);
@@ -167,7 +195,13 @@ namespace ScoreSaber.Features.Replays.Legacy {
             var pos = Vector3.Lerp(keyframe1._pos3, keyframe2._pos3, t);
             Quaternion rot = Quaternion.Lerp(keyframe1._rot3, keyframe2._rot3, t);
             _presentation.UpdateCameraWorldPose(pos, rot);
+#if LEGATO_BEFORE_MULTIPLAYER
+            var origin = ManualVrControl.PoseOrigin(_playerTransforms);
+            ManualVrControl.ApplyReplayHead(_playerTransforms, origin,
+                new Pose(origin.InverseTransformPoint(pos), Quaternion.Inverse(origin.rotation) * rot));
+#else
             _playerTransforms._headTransform.SetPositionAndRotation(pos, rot);
+#endif
             var eulerAngles = rot.eulerAngles;
             Vector3 headRotationOffset = new Vector3(_settings.Current.replayCameraXRotation, _settings.Current.replayCameraYRotation, _settings.Current.replayCameraZRotation);
             eulerAngles += headRotationOffset;
@@ -189,6 +223,18 @@ namespace ScoreSaber.Features.Replays.Legacy {
 
         private void UpdatePlaybackScore(Z.Keyframe keyframe) {
 
+#if LEGATO_BEFORE_MULTIPLAYER
+            if (_playbackPreviousScore != keyframe.score) {
+                int maximum = ScoreSaberScoreModel.OldMaxRawScoreForNumberOfNotes(cutOrMissedNotes);
+                LegacyReplayGameplay.ApplyRecordedScore(_scoreController, keyframe.score, maximum);
+            }
+            if (_playbackPreviousCombo != keyframe.combo) {
+                LegacyReplayGameplay.ApplyRecordedCombo(_comboController, keyframe.combo, Math.Max(_comboController.maxCombo, keyframe.combo));
+                UpdateNativeMultiplier(keyframe.combo);
+            }
+            _playbackPreviousCombo = keyframe.combo;
+            _playbackPreviousScore = keyframe.score;
+#else
             bool comboChanged = false;
             bool multiplierChanged = false;
 
@@ -220,8 +266,26 @@ namespace ScoreSaber.Features.Replays.Legacy {
 
                 FieldAccessor<ScoreController, Action<int, float>>.Get(_scoreController, "multiplierDidChangeEvent").Invoke(_multiplier, _multiplierIncreaseProgress);
             }
+#endif
         }
 
+#if LEGATO_BEFORE_MULTIPLAYER
+        private void UpdateNativeMultiplier(int nextCombo) {
+            if (nextCombo < _playbackPreviousCombo) {
+                _multiplierIncreaseProgress = 0;
+                _multiplier = Math.Max(1, _multiplier / 2);
+                _multiplierIncreaseMaxProgress = _multiplier * 2;
+            } else if (_multiplier < 8) {
+                if (++_multiplierIncreaseProgress >= _multiplierIncreaseMaxProgress) {
+                    _multiplier *= 2;
+                    _multiplierIncreaseProgress = 0;
+                    _multiplierIncreaseMaxProgress = _multiplier * 2;
+                }
+            }
+            LegacyReplayGameplay.ApplyRecordedMultiplier(_scoreController, _multiplier,
+                (float)_multiplierIncreaseProgress / _multiplierIncreaseMaxProgress);
+        }
+#else
         private void PlaybackMultiplierCheck(Z.Keyframe keyframe, bool comboChanged, ref bool multiplierChanged) {
 
             if (keyframe.combo > _playbackPreviousCombo) {
@@ -264,6 +328,7 @@ namespace ScoreSaber.Features.Replays.Legacy {
             }
         }
 
+#endif
         public bool IsRealMiss() {
 
             int lastCombo = _keyframes[Math.Max(_lastKeyframeIndex - 10, 0)].combo;

@@ -7,13 +7,17 @@ using ScoreSaber.Features.Replays.Format;
 using SiraUtil.Affinity;
 
 namespace ScoreSaber.Features.Replays.Recorders {
-    internal class NoteEventRecorder : TimeSynchronizer, IInitializable, IDisposable, IAffinity {
+    internal partial class NoteEventRecorder : TimeSynchronizer, IInitializable, IDisposable, IAffinity {
         private const int InitialNoteEventCapacity = 4096;
+#if !LEGATO_BEFORE_MULTIPLAYER
         private const int InitialCutInfoCapacity = 128;
+#endif
 
         private readonly List<NoteEvent> _noteKeyframes;
         private readonly ScoreController _scoreController;
+#if !LEGATO_BEFORE_MULTIPLAYER
         private readonly Dictionary<NoteData, NoteCutInfo> _collectedBadCutInfos;
+#endif
         private readonly LiveReplayStreamingService _liveReplayStreamingService;
 
         public NoteEventRecorder(ScoreController scoreController, LiveReplayStreamingService liveReplayStreamingService) {
@@ -21,14 +25,21 @@ namespace ScoreSaber.Features.Replays.Recorders {
             _scoreController = scoreController;
             _liveReplayStreamingService = liveReplayStreamingService;
             _noteKeyframes = new List<NoteEvent>(InitialNoteEventCapacity);
+#if !LEGATO_BEFORE_MULTIPLAYER
             _collectedBadCutInfos = new Dictionary<NoteData, NoteCutInfo>(InitialCutInfoCapacity);
+#endif
         }
 
         public void Initialize() {
 
+#if LEGATO_BEFORE_MULTIPLAYER
+            _scoreController.noteWasMissedEvent += RecordNativeMiss;
+#else
             _scoreController.scoringForNoteFinishedEvent += ScoreController_scoringForNoteFinishedEvent;
+#endif
         }
 
+#if !LEGATO_BEFORE_MULTIPLAYER
         private void ScoreController_scoringForNoteFinishedEvent(ScoringElement element) {
 
             var noteData = element.noteData;
@@ -99,6 +110,7 @@ namespace ScoreSaber.Features.Replays.Recorders {
             }
         }
 
+#endif
         private NoteEvent CreateCutEvent(NoteID noteID, NoteEventType eventType, NoteCutInfo noteCutInfo, float beforeCutRating, float afterCutRating, float cutTime) {
             return new NoteEvent() {
                 NoteID = noteID,
@@ -110,7 +122,9 @@ namespace ScoreSaber.Features.Replays.Recorders {
                 DirectionOK = noteCutInfo.directionOK,
                 CutDirectionDeviation = noteCutInfo.cutDirDeviation,
                 SaberSpeed = noteCutInfo.saberSpeed,
+#if !LEGATO_BEFORE_MULTIPLAYER
                 CutAngle = noteCutInfo.cutAngle,
+#endif
                 CutDistanceToCenter = noteCutInfo.cutDistanceToCenter,
                 BeforeCutRating = beforeCutRating,
                 AfterCutRating = afterCutRating,
@@ -119,26 +133,43 @@ namespace ScoreSaber.Features.Replays.Recorders {
                 TimeSyncTimescale = audioTimeSyncController.timeScale,
 
                 TimeDeviation = noteCutInfo.timeDeviation,
+#if !LEGATO_BEFORE_MULTIPLAYER
                 WorldRotation = noteCutInfo.worldRotation.Convert(),
                 InverseWorldRotation = noteCutInfo.inverseWorldRotation.Convert(),
                 NoteRotation = noteCutInfo.noteRotation.Convert(),
                 NotePosition = noteCutInfo.notePosition.Convert(),
+#endif
             };
         }
 
+#if !LEGATO_BEFORE_MULTIPLAYER
         [AffinityPrefix, AffinityPatch(typeof(ScoreController), nameof(ScoreController.HandleNoteWasCut))]
         protected void BadCutInfoCollector(NoteController noteController, in NoteCutInfo noteCutInfo) {
 
             _collectedBadCutInfos[noteController.noteData] = noteCutInfo;
         }
+#endif
 
         public void Dispose() {
 
+#if LEGATO_BEFORE_MULTIPLAYER
+            _scoreController.noteWasMissedEvent -= RecordNativeMiss;
+            foreach (var counter in _pendingCuts.Keys)
+                counter.didFinishEvent -= FinishNativeCut;
+            _pendingCuts.Clear();
+#else
             _scoreController.scoringForNoteFinishedEvent -= ScoreController_scoringForNoteFinishedEvent;
+#endif
         }
 
         public List<NoteEvent> Export() {
-
+#if LEGATO_BEFORE_MULTIPLAYER
+            foreach (var pending in _pendingCuts) {
+                pending.Key.didFinishEvent -= FinishNativeCut;
+                RecordNativeCut(pending.Value, pending.Key);
+            }
+            _pendingCuts.Clear();
+#endif
             return _noteKeyframes;
         }
     }

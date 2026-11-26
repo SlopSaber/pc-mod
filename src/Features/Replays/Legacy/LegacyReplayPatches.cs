@@ -1,5 +1,8 @@
 ﻿using HarmonyLib;
 using ScoreSaber.Features.Replays;
+#if LEGATO_BEFORE_MULTIPLAYER
+using ScoreSaber.Features.Replays.Format;
+#endif
 using ScoreSaber.Features.Replays.Legacy;
 using SiraUtil.Affinity;
 using UnityEngine;
@@ -19,6 +22,24 @@ namespace ScoreSaber.Patches {
 
         public void Initialize() { }
 
+#if LEGATO_BEFORE_MULTIPLAYER
+        [AffinityPatch(typeof(ScoreController), nameof(ScoreController.HandleNoteWasCutEvent))]
+        [AffinityPrefix]
+        void PatchNoteWasCut(INoteController noteController) {
+            if (_replayState.IsPlaybackEnabled && _replayState.IsLegacyReplay &&
+                ReplayScoringTypes.LegacyNoteColor(noteController.noteData) >= 0)
+                _legacyReplayPlayer.cutOrMissedNotes++;
+        }
+
+        [AffinityPatch(typeof(ScoreController), nameof(ScoreController.HandleNoteWasMissedEvent))]
+        [AffinityPrefix]
+        bool PatchNoteWasMissed(INoteController noteController) {
+            if (!_replayState.IsPlaybackEnabled || !_replayState.IsLegacyReplay) return true;
+            if (ReplayScoringTypes.LegacyNoteColor(noteController.noteData) >= 0)
+                _legacyReplayPlayer.cutOrMissedNotes++;
+            return false;
+        }
+#else
         [AffinityPatch(typeof(ScoreController), nameof(ScoreController.HandleNoteWasCut))]
         [AffinityPrefix]
         void PatchNoteWasCut(NoteController noteController) {
@@ -45,6 +66,7 @@ namespace ScoreSaber.Patches {
             return true;
         }
 
+#endif
         [AffinityPatch(typeof(MissedNoteEffectSpawner), nameof(MissedNoteEffectSpawner.HandleNoteWasMissed))]
         [AffinityPrefix]
         bool PatchMissedNoteEffectSpawnerHandleNoteWasMissed() {
@@ -81,6 +103,7 @@ namespace ScoreSaber.Patches {
         }
     }
 
+#if !LEGATO_BEFORE_MULTIPLAYER
     [HarmonyPatch(typeof(ScoreUIController), nameof(ScoreUIController.HandleScoreDidChangeRealtime))]
     internal class PatchScoreUIController {
         static bool Prefix() {
@@ -101,6 +124,7 @@ namespace ScoreSaber.Patches {
         }
     }
 
+#endif
     [HarmonyPatch(typeof(StandardLevelGameplayManager), nameof(StandardLevelGameplayManager.HandleGameEnergyDidReach0))]
     internal class PatchStandardLevelGameplayManagerHandleGameEnergyDidReach0 {
         static bool Prefix() {
@@ -113,6 +137,20 @@ namespace ScoreSaber.Patches {
 
     [HarmonyPatch(typeof(NoteCutSoundEffect), nameof(NoteCutSoundEffect.NoteWasCut))]
     internal class PatchNoteCutSoundEffect {
+#if LEGATO_BEFORE_MULTIPLAYER
+        static bool Prefix(INoteController noteController, NoteCutInfo noteCutInfo, AudioSource ____audioSource,
+            ref bool ____goodCut, float ____goodCutVolume, ref bool ____noteWasCut, NoteData ____noteData, NoteCutSoundEffect __instance) {
+            if (!ReplayStateRegistry.IsLegacyPlaybackEnabled) return true;
+            if (____noteData.id != noteController.noteData.id) return false;
+            ____noteWasCut = true;
+            ____audioSource.priority = 24;
+            ____audioSource.pitch = UnityEngine.Random.Range(0.9f, 1.2f);
+            ____goodCut = true;
+            ____audioSource.volume = ____goodCutVolume;
+            __instance.transform.position = noteCutInfo.cutPoint;
+            return false;
+        }
+#else
         static bool Prefix(NoteController noteController, in NoteCutInfo noteCutInfo, ref AudioSource ____audioSource, ref bool ____goodCut, float ____goodCutVolume, ref bool ____noteWasCut, ref NoteController ____noteController, ref NoteCutSoundEffect __instance) {
 
             if (ReplayStateRegistry.IsLegacyPlaybackEnabled) {
@@ -130,5 +168,6 @@ namespace ScoreSaber.Patches {
 
             return true;
         }
+#endif
     }
 }

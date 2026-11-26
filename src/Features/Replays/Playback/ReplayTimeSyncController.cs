@@ -110,7 +110,9 @@ namespace ScoreSaber.Features.Replays.Playback {
 
             var _audioTimeSyncController = audioTimeSyncController; // UMBRAMEGALUL
             _seekInterop.RequestNoodleReprocess();
+#if !LEGATO_BEFORE_MULTIPLAYER
             HarmonyPatches.CutSoundEffectOverride.Buffer = true;
+#endif
             CancelAllHitSounds();
             bool wasPlaying = audioTimeSyncController.IsPlaying();
             audioTimeSyncController.Pause();

@@ -13,14 +13,22 @@ namespace ScoreSaber.Features.Replays.Recorders {
         private readonly ScoreController _scoreController;
         private readonly List<ScoreEvent> _scoreKeyframes;
         private readonly List<ComboEvent> _comboKeyframes;
+#if !LEGATO_BEFORE_MULTIPLAYER
         private readonly IComboController _comboController;
+#endif
         private readonly List<MultiplierEvent> _multiplierKeyframes;
         private readonly LiveReplayStreamingService _liveReplayStreamingService;
 
-        public ScoreEventRecorder(ScoreController scoreController, IComboController comboController, LiveReplayStreamingService liveReplayStreamingService) {
+        public ScoreEventRecorder(ScoreController scoreController, LiveReplayStreamingService liveReplayStreamingService
+#if !LEGATO_BEFORE_MULTIPLAYER
+            , IComboController comboController
+#endif
+        ) {
 
             _scoreController = scoreController;
+#if !LEGATO_BEFORE_MULTIPLAYER
             _comboController = comboController;
+#endif
             _liveReplayStreamingService = liveReplayStreamingService;
             _scoreKeyframes = new List<ScoreEvent>(InitialScoreEventCapacity);
             _comboKeyframes = new List<ComboEvent>(InitialComboEventCapacity);
@@ -29,26 +37,51 @@ namespace ScoreSaber.Features.Replays.Recorders {
 
         public void Initialize() {
 
+#if LEGATO_BEFORE_MULTIPLAYER
+            _scoreController.comboDidChangeEvent += ComboController_comboDidChangeEvent;
+            _scoreController.immediateMaxPossibleScoreDidChangeEvent += RecordNativeMaximum;
+#else
             _comboController.comboDidChangeEvent += ComboController_comboDidChangeEvent;
+#endif
             _scoreController.scoreDidChangeEvent += ScoreController_scoreDidChangeEvent;
             _scoreController.multiplierDidChangeEvent += ScoreController_multiplierDidChangeEvent;
         }
 
         public void Dispose() {
 
+#if LEGATO_BEFORE_MULTIPLAYER
+            _scoreController.comboDidChangeEvent -= ComboController_comboDidChangeEvent;
+            _scoreController.immediateMaxPossibleScoreDidChangeEvent -= RecordNativeMaximum;
+#else
             _comboController.comboDidChangeEvent -= ComboController_comboDidChangeEvent;
+#endif
             _scoreController.scoreDidChangeEvent -= ScoreController_scoreDidChangeEvent;
             _scoreController.multiplierDidChangeEvent -= ScoreController_multiplierDidChangeEvent;
         }
 
-        private void ScoreController_scoreDidChangeEvent(int rawScore, int score) {
+        private void ScoreController_scoreDidChangeEvent(int rawScore, int score) =>
+#if LEGATO_BEFORE_MULTIPLAYER
+            RecordScore(rawScore, _scoreController._immediateMaxPossibleRawScore);
 
-            var scoreController = _scoreController;
+        private void RecordNativeMaximum(int maximum, int modifiedMaximum) =>
+            RecordScore(_scoreController.prevFrameRawScore, maximum);
+#else
+            RecordScore(rawScore, _scoreController._immediateMaxPossibleMultipliedScore);
+#endif
 
-            var scoreEvent = new ScoreEvent() {
+        private void RecordScore(int rawScore, int immediateMaximum) {
+            var time = audioTimeSyncController.songTime;
+#if LEGATO_BEFORE_MULTIPLAYER
+            if (_scoreKeyframes.Count > 0) {
+                var previous = _scoreKeyframes[_scoreKeyframes.Count - 1];
+                if (previous.Time == time && previous.Score == rawScore && previous.ImmediateMaxPossibleScore == immediateMaximum)
+                    return;
+            }
+#endif
+            var scoreEvent = new ScoreEvent {
                 Score = rawScore,
-                Time = audioTimeSyncController.songTime,
-                ImmediateMaxPossibleScore = scoreController._immediateMaxPossibleMultipliedScore
+                Time = time,
+                ImmediateMaxPossibleScore = immediateMaximum
             };
             _scoreKeyframes.Add(scoreEvent);
             _liveReplayStreamingService.RecordScore(scoreEvent);

@@ -8,6 +8,10 @@ using System.Reflection.Emit;
 
 namespace ScoreSaber.Features.Replays.HarmonyPatches {
     internal class CancelScoreControllerBufferFinisher : IAffinity {
+#if LEGATO_BEFORE_MULTIPLAYER
+        [AffinityPrefix, AffinityPatch(typeof(ScoreController), nameof(ScoreController.LateUpdate))]
+        private bool UseRecordedScore() => false;
+#else
         private static readonly FieldInfo _multScore = typeof(ScoreController).GetField("_multipliedScore", BindingFlags.Instance | BindingFlags.NonPublic);
         private static readonly FieldInfo _immediateScore = typeof(ScoreController).GetField("_immediateMaxPossibleMultipliedScore", BindingFlags.Instance | BindingFlags.NonPublic);
 
@@ -61,5 +65,6 @@ namespace ScoreSaber.Features.Replays.HarmonyPatches {
 
             return codes;
         }
+#endif
     }
 }

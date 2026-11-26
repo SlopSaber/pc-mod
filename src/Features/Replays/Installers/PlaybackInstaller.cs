@@ -39,7 +39,11 @@ namespace ScoreSaber.Features.Replays.Installers {
                     Container.BindInterfacesAndSelfTo<ReplayTimeSyncController>().AsSingle();
                     Legato.Injection.ComponentBinding.OnNewGameObject(Container.Bind<NonVRReplayUI>()).AsSingle().NonLazy();
                     Container.Bind<IAffinity>().To<CancelScoreControllerBufferFinisher>().AsSingle();
+#if LEGATO_BEFORE_MULTIPLAYER
+                    Container.BindInterfacesTo<CancelSaberCuttingPatch>().AsSingle();
+#else
                     Container.Bind<IAffinity>().To<CancelSaberCuttingPatch>().AsSingle();
+#endif
                 } else {
                     Container.Bind<IAffinity>().To<CancelScoreControllerBufferFinisher>().AsSingle();
                     Container.BindInstance(_replayState.LoadedLegacyKeyframes).AsSingle();

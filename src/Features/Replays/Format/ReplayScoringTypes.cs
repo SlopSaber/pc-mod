@@ -52,9 +52,24 @@ namespace ScoreSaber.Features.Replays.Format {
 
         internal static int GetScoringType(NoteData noteData) =>
 #if LEGATO_BEFORE_MULTIPLAYER
-            (int)(noteData.noteType == NoteType.Bomb ? ScoringType_pre1_40.NoScore : ScoringType_pre1_40.Normal);
+            (int)(noteData.noteType == NoteType.NoteA || noteData.noteType == NoteType.NoteB
+                ? ScoringType_pre1_40.Normal : ScoringType_pre1_40.NoScore);
 #else
             (int)noteData.scoringType;
+#endif
+
+#if LEGATO_BEFORE_MULTIPLAYER
+        internal static int LegacyNoteColor(NoteData note) => note.noteType switch {
+            NoteType.NoteA => 0,
+            NoteType.NoteB => 1,
+            _ => -1
+        };
+
+        // Replay IDs use the format's bomb and no-direction values.
+        internal static int LegacyCutDirection(NoteData note) =>
+            (int)(note.noteType == NoteType.Bomb ? NoteCutDirection.None : note.cutDirection);
+
+        internal static int LegacyNoteKind(NoteData note) => note.noteType == NoteType.Bomb ? 1 : 0;
 #endif
 
         internal static bool Matches(int storedScoringType, ScoringTypeEra storedEra, int gameScoringType) {

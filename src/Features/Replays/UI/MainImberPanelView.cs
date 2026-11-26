@@ -52,7 +52,11 @@ namespace ScoreSaber.Features.Replays.UI {
             get => _visible;
             set {
                 _visible = value;
+#if LEGATO_HMUI_ACTIVATION_ENUMS
+                _floatingScreen.SetRootViewController(value ? this : null, true);
+#else
                 _floatingScreen.SetRootViewController(value ? this : null, value ? AnimationType.In : AnimationType.Out);
+#endif
             }
         }
 

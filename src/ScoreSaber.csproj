@@ -93,6 +93,11 @@
     <LegatoEnableBSML>true</LegatoEnableBSML>
     <LegatoEnableLeaderboardCore>true</LegatoEnableLeaderboardCore>
     <LegatoEnableGameSettings>true</LegatoEnableGameSettings>
+    <LegatoEnablePracticePlayback>true</LegatoEnablePracticePlayback>
+    <LegatoEnableNativeMovement>true</LegatoEnableNativeMovement>
+    <LegatoEnableResults>true</LegatoEnableResults>
+    <LegatoEnableTextMeshPro>true</LegatoEnableTextMeshPro>
+    <LegatoEnableXR>true</LegatoEnableXR>
   </PropertyGroup>
   <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
     <OutputPath>bin\$(ScoreSaberTargetVersion)\Release\</OutputPath>
@@ -508,7 +513,7 @@
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="LegatoBS" VersionOverride="0.1.2-chaos.37" PrivateAssets="all" Condition="'$(LegatoTargetVersion)' != '1.11.1'" />
-    <PackageReference Include="LegatoBS" VersionOverride="0.1.2-chaos.198" PrivateAssets="all" Condition="'$(LegatoTargetVersion)' == '1.11.1'" />
+    <PackageReference Include="LegatoBS" VersionOverride="0.1.2-chaos.200" PrivateAssets="all" Condition="'$(LegatoTargetVersion)' == '1.11.1'" />
     <PackageReference Include="BeatSaberModdingTools.Tasks">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>build; contentfiles; analyzers; buildtransitive</IncludeAssets>
@@ -525,10 +530,17 @@
       <Compile Include="$(LegatoSourceRoot)Polyfills\GlobalNamespace\GameMode\GameModes.cs"
                Condition="'$(LegatoTargetProfile)' == '1.11.1'" />
       <Compile Include="$(LegatoSourceRoot)Library\NativeGameState\LegacyReplayGameplay.cs;
+                        $(LegatoSourceRoot)Library\Gameplay\ColorSchemeFactory.cs;
+                        $(LegatoSourceRoot)Library\Beatmaps\BeatmapDifficultyDetails.cs;
+                        $(LegatoSourceRoot)Library\MenuTweens\LegacyMenuTween.cs;
                         $(LegatoSourceRoot)Library\Tracking\CameraPoseTracking.cs;
                         $(LegatoSourceRoot)Library\XR\Headset\**\*.cs;
                         $(LegatoSourceRoot)Library\XR\InputFocus\**\*.cs;
-                        $(LegatoSourceRoot)Polyfills\HMUI\FlowCoordinator\FlowCoordinatorExtensions.cs"
+                        $(LegatoSourceRoot)Library\SaberModels\SaberGameplayBindings.cs;
+                        $(LegatoSourceRoot)Polyfills\HMUI\FlowCoordinator\FlowCoordinatorExtensions.cs;
+                        $(LegatoSourceRoot)Polyfills\GlobalNamespace\BeatmapKey\BeatmapKeyExtensions.cs;
+                        $(LegatoSourceRoot)Polyfills\GlobalNamespace\GameplayCoreSceneSetupData\Transitions\1.37.1-1.38.0\GameplayCoreSceneSetupDataExtensions.cs;
+                        $(LegatoSourceRoot)Polyfills\SiraUtil\Web\IHttpResponse\IHttpResponseExtensions.cs"
                Condition="'$(LegatoTargetProfile)' == '1.11.1'" />
       <Compile Remove="Compatibility\ScoreSaber\Features\Multiplayer\**\*.cs;Features\Multiplayer\**\*.cs"
                Condition="'$(LegatoTargetProfile)' == '1.11.1'" />

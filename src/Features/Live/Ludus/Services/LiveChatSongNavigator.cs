@@ -18,13 +18,24 @@ namespace ScoreSaber.Features.Live.Ludus.Services {
         private static bool TryFocusSongOnMainThread(CompeteSongSelection selection) {
             bool focused = false;
 
+#if !LEGATO_BEFORE_MULTIPLAYER
             foreach (LevelCollectionNavigationController controller in Active<LevelCollectionNavigationController>()) {
                 controller.SelectLevel(selection.BeatmapLevel);
                 focused = true;
             }
+#endif
 
             foreach (LevelCollectionViewController controller in Active<LevelCollectionViewController>()) {
+#if LEGATO_BEFORE_MULTIPLAYER
+                var levels = controller._levelCollectionTableView._previewBeatmapLevels;
+                var preview = levels?.FirstOrDefault(level => level.levelID == selection.BeatmapLevel.levelID);
+                if (preview == null) {
+                    continue;
+                }
+                controller.SelectLevel(preview);
+#else
                 controller.SelectLevel(selection.BeatmapLevel);
+#endif
                 focused = true;
             }
 

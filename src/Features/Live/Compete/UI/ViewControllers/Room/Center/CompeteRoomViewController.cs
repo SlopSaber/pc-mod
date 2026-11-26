@@ -150,6 +150,13 @@ namespace ScoreSaber.Features.Live.Compete.UI.ViewControllers.Room.Center {
             _songPreview.RefreshVisuals();
         }
 
+#if LEGATO_BEFORE_MULTIPLAYER
+        protected override void OnDestroy() {
+            _songPreview.ReleaseCover();
+            base.OnDestroy();
+        }
+#endif
+
         [UIAction("#post-parse")]
         private void Parsed() {
             BindSongPreview();

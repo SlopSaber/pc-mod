@@ -45,8 +45,15 @@ namespace ScoreSaber {
             ReplayStateRegistry.Use(ReplayState);
 
             zenjector.UseLogger(logger);
+#if LEGATO_BEFORE_MULTIPLAYER
+#pragma warning disable CS0618
+            zenjector.Expose<ComboUIController>("Environment");
+            zenjector.Expose<GameEnergyUIPanel>("Environment");
+#pragma warning restore CS0618
+#else
             zenjector.ExposeFromContract<ComboUIController>("Environment");
             zenjector.ExposeFromContract<GameEnergyUIPanel>("Environment");
+#endif
             zenjector.Install<AppInstaller>(Location.App);
             zenjector.Install<MainInstaller>(Location.Menu);
             zenjector.Install<ImberInstaller>(Location.StandardPlayer);

@@ -66,9 +66,13 @@ namespace ScoreSaber.Features.Replays {
                 gameplayModifiers = new GameplayModifiers();
             }
 
-            ColorScheme colorScheme = playerData.colorSchemesSettings.GetOverrideColorScheme();
+            ColorScheme colorScheme = SelectedOverrideColorScheme(playerData);
             StartReplayLevel(beatmapLevel, beatmapKey, playerData.overrideEnvironmentSettings, colorScheme,
+#if LEGATO_BEFORE_MULTIPLAYER
+                false,
+#else
                 colorScheme != null ? colorScheme.ShouldOverrideLightshowColors() : playerData.colorSchemesSettings.ShouldOverrideLightshowColors(),
+#endif
                 gameplayModifiers, playerSettings, () => {
                     _replayState.LoadLegacyReplay(keyframes);
                     _scoreSubmissionService.SuspendForReplay();
@@ -123,6 +127,22 @@ namespace ScoreSaber.Features.Replays {
             }
 
             bool useRecordedPlayerSettings = _settings.Current.useRecordedPlayerSettings && replay.metadata.HasPlaySettingsExtension;
+#if LEGATO_BEFORE_MULTIPLAYER
+            var playerSettings = new PlayerSpecificSettings {
+                leftHanded = replay.metadata.LeftHanded,
+                playerHeight = replay.metadata.InitialHeight,
+                automaticPlayerHeight = replay.heightKeyframes.Count > 0,
+                staticLights = useRecordedPlayerSettings
+                    ? ReplayUsesStaticLights(replay.metadata, beatmapKey)
+                    : localPlayerSettings.staticLights,
+                sfxVolume = localPlayerSettings.sfxVolume,
+                reduceDebris = localPlayerSettings.reduceDebris,
+                noTextsAndHuds = useRecordedPlayerSettings ? replay.metadata.NoTextsAndHuds : localPlayerSettings.noTextsAndHuds,
+                noFailEffects = localPlayerSettings.noFailEffects,
+                advancedHud = localPlayerSettings.advancedHud,
+                saberTrailIntensity = useRecordedPlayerSettings ? replay.metadata.SaberTrailIntensity : localPlayerSettings.saberTrailIntensity
+            };
+#else
             PlayerSpecificSettings playerSettings = PlayerSpecificSettingsFactory.Create(localPlayerSettings,
                 replay.metadata.LeftHanded,
                 replay.metadata.InitialHeight,
@@ -135,6 +155,7 @@ namespace ScoreSaber.Features.Replays {
                 replay.metadata.ArcVisibility,
                 replay.metadata.EnvironmentEffectsFilterDefaultPreset,
                 replay.metadata.EnvironmentEffectsFilterExpertPlusPreset);
+#endif
             ColorScheme replayColorScheme = useRecordedPlayerSettings
                 ? ColorSchemeFactory.Create(
                     playerData,
@@ -149,38 +170,91 @@ namespace ScoreSaber.Features.Replays {
                     replay.metadata.EnvironmentColorWBoost,
                     replay.metadata.SupportsEnvironmentColorBoost)
                 : null;
+#if LEGATO_BEFORE_MULTIPLAYER
+            OverrideEnvironmentSettings replayEnvironmentSettings = RecordedEnvironmentSettings(
+                beatmapKey, replay.metadata.Environment, useRecordedPlayerSettings);
+            PracticeSettings practiceSettings = replay.metadata.Modifiers.Contains("SF")
+                ? new PracticeSettings(0f, 1.5f) { startInAdvanceAndClearNotes = false }
+                : null;
+#else
             OverrideEnvironmentSettings replayEnvironmentSettings = OverrideEnvironmentSettingsFactory.Create(
                 playerData,
                 _environmentsListModel,
                 replay.metadata.Environment,
                 useRecordedPlayerSettings);
-            ColorScheme playerColorScheme = replayColorScheme ?? playerData.colorSchemesSettings.GetOverrideColorScheme();
+            PracticeSettings practiceSettings = null;
+#endif
+            ColorScheme playerColorScheme = replayColorScheme ?? SelectedOverrideColorScheme(playerData);
 
             StartReplayLevel(beatmapLevel, beatmapKey, replayEnvironmentSettings ?? playerData.overrideEnvironmentSettings,
                 playerColorScheme,
+#if LEGATO_BEFORE_MULTIPLAYER
+                false,
+#else
                 replayColorScheme != null ? replayColorScheme.ShouldOverrideLightshowColors() : playerData.colorSchemesSettings.ShouldOverrideLightshowColors(),
+#endif
                 ScoreSaberGameplayModifiers.FromCodes(replay.metadata.Modifiers, false).GameplayModifiers,
                 playerSettings, () => {
                     _replayState.LoadReplay(replay);
                     _scoreSubmissionService.SuspendForReplay();
-                });
+                }, practiceSettings);
         }
+
+        private static ColorScheme SelectedOverrideColorScheme(PlayerData playerData) {
+#if LEGATO_BEFORE_MULTIPLAYER
+            var schemes = playerData.colorSchemesSettings;
+            return schemes.overrideDefaultColors ? schemes.GetSelectedColorScheme() : null;
+#else
+            return playerData.colorSchemesSettings.GetOverrideColorScheme();
+#endif
+        }
+
+#if LEGATO_BEFORE_MULTIPLAYER
+        private static bool ReplayUsesStaticLights(Metadata metadata, BeatmapKey key) {
+            const int noEffects = 10;
+            int preset = key.difficulty == BeatmapDifficulty.ExpertPlus
+                ? metadata.EnvironmentEffectsFilterExpertPlusPreset : metadata.EnvironmentEffectsFilterDefaultPreset;
+            return preset == noEffects;
+        }
+
+        private OverrideEnvironmentSettings RecordedEnvironmentSettings(BeatmapKey key, string environmentName, bool useRecordedSettings) {
+            if (!useRecordedSettings || string.IsNullOrEmpty(environmentName)) {
+                return null;
+            }
+            EnvironmentInfoSO environment = _environmentsListModel.GetEnviromentInfoBySerializedName(environmentName);
+            var environmentType = key.difficultyBeatmap.GetEnvironmentInfo().environmentType;
+            if (environment == null || environment.environmentType != environmentType) {
+                return null;
+            }
+            var settings = new OverrideEnvironmentSettings { overrideEnvironments = true };
+            settings.SetEnvironmentInfoForType(environmentType, environment);
+            return settings;
+        }
+#endif
 
         private void StartReplayLevel(BeatmapLevel beatmapLevel, BeatmapKey beatmapKey,
             OverrideEnvironmentSettings environmentSettings, ColorScheme colorScheme, bool overrideLightshowColors,
-            GameplayModifiers gameplayModifiers, PlayerSpecificSettings playerSettings, Action beforeSceneSwitch) {
+            GameplayModifiers gameplayModifiers, PlayerSpecificSettings playerSettings, Action beforeSceneSwitch,
+            PracticeSettings practiceSettings = null) {
             if (TryStartWithHeck(beatmapLevel, beatmapKey, environmentSettings, colorScheme,
-                overrideLightshowColors, gameplayModifiers, playerSettings, beforeSceneSwitch)) return;
+                overrideLightshowColors, gameplayModifiers, playerSettings, beforeSceneSwitch, practiceSettings)) return;
 
+#if LEGATO_BEFORE_MULTIPLAYER
+            _menuTransitionsHelper.StartStandardLevel(beatmapKey.difficultyBeatmap, environmentSettings,
+                colorScheme, gameplayModifiers, playerSettings, practiceSettings, "Exit Replay", false,
+                beforeSceneSwitch, ReplayEnd);
+#else
             _menuTransitionsHelper.StartStandardLevel(
                 GameModes.Replay, beatmapKey, beatmapLevel, environmentSettings, colorScheme, overrideLightshowColors,
                 gameplayModifiers, playerSettings, null, _environmentsListModel,
                 new GameplayAdditionalInformation("Exit Replay"), beforeSceneSwitch, null, ReplayEnd, null);
+#endif
         }
 
         private bool TryStartWithHeck(BeatmapLevel beatmapLevel, BeatmapKey beatmapKey,
             OverrideEnvironmentSettings environmentSettings, ColorScheme colorScheme, bool overrideLightshowColors,
-            GameplayModifiers gameplayModifiers, PlayerSpecificSettings playerSettings, Action beforeSceneSwitch) {
+            GameplayModifiers gameplayModifiers, PlayerSpecificSettings playerSettings, Action beforeSceneSwitch,
+            PracticeSettings practiceSettings) {
             var assembly = PluginManager.GetPluginFromId("Heck")?.Assembly;
             if (assembly == null) return false;
             try {
@@ -197,12 +271,15 @@ namespace ScoreSaber.Features.Replays {
                     "gameplayModifiers" => gameplayModifiers,
                     "playerSpecificSettings" => playerSettings,
                     "environmentsListModel" => _environmentsListModel,
+#if !LEGATO_BEFORE_MULTIPLAYER
                     "gameplayAdditionalInformation" => new GameplayAdditionalInformation("Exit Replay"),
+#endif
                     "backButtonText" => "Exit Replay",
                     "useTestNoteCutSoundEffects" or "startPaused" => false,
                     "beforeSceneSwitchToGameplayCallback" or "beforeSceneSwitchCallback" => beforeSceneSwitch,
                     "levelFinishedCallback" => (Action<StandardLevelScenesTransitionSetupData, LevelCompletionResults>)ReplayEnd,
-                    "practiceSettings" or "afterSceneSwitchToGameplayCallback" or "afterSceneSwitchCallback"
+                    "practiceSettings" => practiceSettings,
+                    "afterSceneSwitchToGameplayCallback" or "afterSceneSwitchCallback"
                         or "levelRestartedCallback" or "beatmapLevelData" or "recordingToolData" => null,
                     _ when parameter.HasDefaultValue => parameter.DefaultValue,
                     _ => throw new NotSupportedException($"Unsupported Heck replay launch parameter: {parameter.Name}")

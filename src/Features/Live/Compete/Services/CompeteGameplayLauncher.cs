@@ -53,6 +53,13 @@ namespace ScoreSaber.Features.Live.Compete.Services {
 
             _gameplayState.Begin(room.TournamentId, room.Id, song.MapHash);
             try {
+#if LEGATO_BEFORE_MULTIPLAYER
+                var schemes = playerData.colorSchemesSettings;
+                _menuTransitionsHelper.StartStandardLevel(song.BeatmapKey.difficultyBeatmap,
+                    playerData.overrideEnvironmentSettings,
+                    schemes.overrideDefaultColors ? schemes.GetSelectedColorScheme() : null,
+                    modifiers, playerSettings, null, "Menu", false, null, LevelFinished);
+#else
                 ColorScheme colorScheme = playerData.colorSchemesSettings.GetOverrideColorScheme();
                 _menuTransitionsHelper.StartStandardLevel(
                     GameModes.Solo,
@@ -70,6 +77,7 @@ namespace ScoreSaber.Features.Live.Compete.Services {
                     null,
                     LevelFinished,
                     null);
+#endif
             } catch {
                 _gameplayState.End();
                 throw;
@@ -100,6 +108,9 @@ namespace ScoreSaber.Features.Live.Compete.Services {
         }
 
         private static GameplayModifiers LiveGameplayModifiers() {
+#if LEGATO_BEFORE_MULTIPLAYER
+            return new GameplayModifiers { noFail = true };
+#else
             return new GameplayModifiers(
                 GameplayModifiers.EnergyType.Bar,
                 noFailOn0Energy: true,
@@ -116,6 +127,7 @@ namespace ScoreSaber.Features.Live.Compete.Services {
                 proMode: false,
                 zenMode: false,
                 smallCubes: false);
+#endif
         }
 
         internal int StartDelayMs(ServerCommand command) {

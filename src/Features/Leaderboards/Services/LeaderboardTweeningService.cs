@@ -1,25 +1,38 @@
 ﻿using HMUI;
 using System;
 using System.Collections.Generic;
+#if LEGATO_BEFORE_MULTIPLAYER
+using EaseType = Legato.Presentation.LegacyMenuEase;
+using FloatTween = Legato.Presentation.LegacyFloatTween;
+using Tween = Legato.Presentation.LegacyMenuTween;
+using Vector3Tween = Legato.Presentation.LegacyVectorTween;
+#else
 using Tweening;
+#endif
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace ScoreSaber.Features.Leaderboards.Services {
     internal class LeaderboardTweeningService {
 
-        private readonly TimeTweeningManager _timeTweeningManager;
-
         private readonly Dictionary<string, Tween> _activeTweens;
+
+#if LEGATO_BEFORE_MULTIPLAYER
+        public LeaderboardTweeningService() {
+#else
+        private readonly TimeTweeningManager _timeTweeningManager;
 
         public LeaderboardTweeningService(TimeTweeningManager timeTweeningManager) {
             _timeTweeningManager = timeTweeningManager;
+#endif
             _activeTweens = new Dictionary<string, Tween>();
         }
 
+#if !LEGATO_BEFORE_MULTIPLAYER
         public void CreateTween<T>(string id, Tween<T> tween, Transform transform) {
             CreateTween(id, (Tween)tween, transform);
         }
+#endif
 
         public void CreateFadeTween(string id, float from, float to, float duration, Transform transform) {
             if (transform == null) {
@@ -136,16 +149,22 @@ namespace ScoreSaber.Features.Leaderboards.Services {
             }
 
             var tween = new Vector3Tween(from, to, update => {
-                transform.localPosition = update;
+                SetPosition(update);
             }, duration, EaseType.OutCubic);
             tween.onCompleted += () => {
                 ForgetTween(id, tween);
-                transform.localPosition = to;
+                SetPosition(to);
             };
             tween.onKilled += () => {
                 ForgetTween(id, tween);
-                transform.localPosition = to;
+                SetPosition(to);
             };
+
+            void SetPosition(Vector3 position) {
+                if (transform != null) {
+                    transform.localPosition = position;
+                }
+            }
             CreateTween(id, tween, transform);
         }
 
@@ -185,10 +204,14 @@ namespace ScoreSaber.Features.Leaderboards.Services {
             }
         }
 
-        private void CreateTween(string id, Tween tween, object owner) {
+        private void CreateTween(string id, Tween tween, UnityEngine.Object owner) {
             KillTween(id);
             _activeTweens[id] = tween;
-            _timeTweeningManager.AddTween(tween, owner ?? this);
+#if LEGATO_BEFORE_MULTIPLAYER
+            tween.Start(owner);
+#else
+            _timeTweeningManager.AddTween(tween, (object)owner ?? this);
+#endif
         }
 
         private void ForgetTween(string id, Tween tween) {

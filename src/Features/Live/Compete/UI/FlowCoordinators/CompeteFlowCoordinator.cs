@@ -317,9 +317,13 @@ namespace ScoreSaber.Features.Live.Compete.UI.FlowCoordinators {
                     _gameplaySetupViewController.Setup(
                         showModifiers: false,
                         showEnvironmentOverrideSettings: true,
+#if LEGATO_BEFORE_MULTIPLAYER
+                        showColorSchemesSettings: true);
+#else
                         showColorSchemesSettings: true,
                         showMultiplayer: false,
                         PlayerSettingsPanelController.PlayerSettingsPanelLayout.Singleplayer);
+#endif
                     SetLeftPanel(_gameplaySetupViewController, PanelAnimation.In);
                     ShowPlayersPanel(PanelAnimation.In);
                 },
@@ -606,18 +610,26 @@ namespace ScoreSaber.Features.Live.Compete.UI.FlowCoordinators {
                 return false;
             }
 
-            _platformLeaderboardViewController.SetData(song.BeatmapKey);
+            SetPlatformLeaderboardBeatmap(song.BeatmapKey);
             return true;
         }
 
         private void RestoreMenuLeaderboard() {
             BeatmapKey beatmapKey = _levelSelectionNavigationController.GetBeatmapKey();
             if (ScoreSaberBeatmapKey.IsSupported(beatmapKey)) {
-                _platformLeaderboardViewController.SetData(beatmapKey);
+                SetPlatformLeaderboardBeatmap(beatmapKey);
                 return;
             }
 
             _leaderboardSession.ClearBeatmap();
+        }
+
+        private void SetPlatformLeaderboardBeatmap(BeatmapKey beatmapKey) {
+#if LEGATO_BEFORE_MULTIPLAYER
+            _platformLeaderboardViewController.SetData(beatmapKey.difficultyBeatmap);
+#else
+            _platformLeaderboardViewController.SetData(beatmapKey);
+#endif
         }
 
         private static bool SongChanged(CompeteSongSelection previous, CompeteSongSelection next) {

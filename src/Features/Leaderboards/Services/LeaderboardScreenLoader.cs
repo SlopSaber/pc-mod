@@ -34,7 +34,12 @@ namespace ScoreSaber.Features.Leaderboards.Services {
                 return LeaderboardScreenState.Failed(LeaderboardScreenStatus.Error, string.Empty, false, null, string.Empty, false, page);
             }
 
+#if LEGATO_BEFORE_MULTIPLAYER
+            var difficulty = beatmapKey.difficultyBeatmap;
+            BeatmapLevel beatmapLevel = difficulty == null ? null : new BeatmapLevel(difficulty.level);
+#else
             BeatmapLevel beatmapLevel = _beatmapLevelsModel.GetBeatmapLevel(beatmapKey.levelId);
+#endif
             if (beatmapLevel == null) {
                 return LeaderboardScreenState.Failed(LeaderboardScreenStatus.Error, "Failed to load beatmap", false, null, string.Empty, false, page);
             }

@@ -38,15 +38,24 @@ namespace ScoreSaber.Features.Live.Compete.Services {
 
         public void Initialize() {
             _fpsThreshold = RecommendedFpsThreshold();
+#if !LEGATO_BEFORE_MULTIPLAYER
             _audioTimeSyncController.stateChangedEvent += AudioTimeSyncControllerStateChangedEvent;
+#endif
         }
 
         public void Dispose() {
+#if !LEGATO_BEFORE_MULTIPLAYER
             _audioTimeSyncController.stateChangedEvent -= AudioTimeSyncControllerStateChangedEvent;
+#endif
             RestoreScoreController();
         }
 
         public void Tick() {
+#if LEGATO_BEFORE_MULTIPLAYER
+            if (_waitingForInitialStart) {
+                AudioTimeSyncControllerStateChangedEvent();
+            }
+#endif
             if (_initialPausePending) {
                 if (Time.frameCount <= _initialPauseFrame) {
                     return;

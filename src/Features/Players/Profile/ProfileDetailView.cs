@@ -125,10 +125,9 @@ namespace ScoreSaber.Features.Players.Profile {
             var background = profileModalRoot.gameObject.transform.GetChild(0);
             background.gameObject.SetActive(false);
 
-            var modalPic = profilePicture;
-            PanelView.ImageSkew(ref modalPic) = 0f;
-            PanelView.ImageSkew(ref _profileLineBorder) = 0f;
-            PanelView.ImageSkew(ref _profileTop) = 0f;
+            PanelView.SetImageSkew(profilePicture, 0f);
+            PanelView.SetImageSkew(_profileLineBorder, 0f);
+            PanelView.SetImageSkew(_profileTop, 0f);
 
             ApplyRoundedMaterials();
         }

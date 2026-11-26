@@ -1,4 +1,5 @@
 using HarmonyLib;
+#if !LEGATO_BEFORE_MULTIPLAYER
 using IPA.Loader;
 using IPA.Utilities;
 using System;
@@ -223,3 +224,4 @@ namespace ScoreSaber.Features.Replays.Playback {
         }
     }
 }
+#endif

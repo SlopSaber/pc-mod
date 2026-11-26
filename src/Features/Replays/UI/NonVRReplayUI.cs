@@ -55,8 +55,8 @@ namespace ScoreSaber.Features.Replays.UI {
             }
 
             float timeScaleRatio = _initialTimeScale / _audioTimeSyncController.timeScale;
-            _leftSaberLine = $"Left Saber Speed: {_saberManager.leftSaber.GetMovementDataForLogic().bladeSpeed * timeScaleRatio:0.0} m/s";
-            _rightSaberLine = $"Right Saber Speed: {_saberManager.rightSaber.GetMovementDataForLogic().bladeSpeed * timeScaleRatio:0.0} m/s";
+            _leftSaberLine = $"Left Saber Speed: {ReplaySaberAccess.GetBladeSpeed(ReplaySaberAccess.GetLeftSaber(_saberManager)) * timeScaleRatio:0.0} m/s";
+            _rightSaberLine = $"Right Saber Speed: {ReplaySaberAccess.GetBladeSpeed(ReplaySaberAccess.GetRightSaber(_saberManager)) * timeScaleRatio:0.0} m/s";
         }
 
         protected void OnGUI() {

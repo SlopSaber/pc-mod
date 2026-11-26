@@ -13,9 +13,13 @@ namespace ScoreSaber.Core.Gameplay {
             bool DA = false;
             bool GN = false;
             bool NA = false;
+            bool SA = false;
+#if LEGATO_BEFORE_MULTIPLAYER
+            bool failOnSaberClash = false;
+#else
             bool PM = false;
             bool SC = false;
-            bool SA = false;
+#endif
 
             foreach (string modifier in modifiers) {
                 switch (modifier) {
@@ -65,6 +69,11 @@ namespace ScoreSaber.Core.Gameplay {
                         }
                         songSpeed = GameplayModifiers.SongSpeed.Faster;
                         break;
+#if LEGATO_BEFORE_MULTIPLAYER
+                    case "SC":
+                        failOnSaberClash = true;
+                        break;
+#else
                     case "SF":
                         songSpeed = GameplayModifiers.SongSpeed.SuperFast;
                         break;
@@ -74,13 +83,30 @@ namespace ScoreSaber.Core.Gameplay {
                     case "SC":
                         SC = true;
                         break;
+#endif
                     case "SA":
                         SA = true;
                         break;
                 }
             }
 
+#if LEGATO_BEFORE_MULTIPLAYER
+            var gameplayModifiers = new GameplayModifiers {
+                energyType = energyType,
+                noFail = NF,
+                instaFail = IF,
+                failOnSaberClash = failOnSaberClash,
+                enabledObstacleType = obstacleType,
+                noBombs = NB,
+                strictAngles = SA,
+                disappearingArrows = DA,
+                songSpeed = songSpeed,
+                noArrows = NA,
+                ghostNotes = GN
+            };
+#else
             var gameplayModifiers = new GameplayModifiers(energyType, NF, IF, false, obstacleType, NB, false, SA, DA, songSpeed, NA, GN, PM, false, SC);
+#endif
             return new GameplayModifiersMap(gameplayModifiers) {
                 TotalMultiplier = totalMultiplier
             };
@@ -93,7 +119,11 @@ namespace ScoreSaber.Core.Gameplay {
         internal static List<string> ToCodeList(GameplayModifiers gameplayModifiers, bool includeNoFail) {
             List<string> result = new List<string>();
             AddIf(result, gameplayModifiers.energyType == GameplayModifiers.EnergyType.Battery, "BE");
+#if LEGATO_BEFORE_MULTIPLAYER
+            AddIf(result, gameplayModifiers.noFail, "NF");
+#else
             AddIf(result, gameplayModifiers.noFailOn0Energy && includeNoFail, "NF");
+#endif
             AddIf(result, gameplayModifiers.instaFail, "IF");
             AddIf(result, gameplayModifiers.failOnSaberClash, "SC");
             AddIf(result, gameplayModifiers.enabledObstacleType == GameplayModifiers.EnabledObstacleType.NoObstacles, "NO");
@@ -103,9 +133,11 @@ namespace ScoreSaber.Core.Gameplay {
             AddIf(result, gameplayModifiers.ghostNotes, "GN");
             AddIf(result, gameplayModifiers.songSpeed == GameplayModifiers.SongSpeed.Slower, "SS");
             AddIf(result, gameplayModifiers.songSpeed == GameplayModifiers.SongSpeed.Faster, "FS");
+#if !LEGATO_BEFORE_MULTIPLAYER
             AddIf(result, gameplayModifiers.songSpeed == GameplayModifiers.SongSpeed.SuperFast, "SF");
             AddIf(result, gameplayModifiers.smallCubes, "SC");
             AddIf(result, gameplayModifiers.proMode, "PM");
+#endif
             AddIf(result, gameplayModifiers.noArrows, "NA");
             return result;
         }

@@ -44,7 +44,9 @@ namespace ScoreSaber.Features.Replays.Legacy.UI {
             _watermarkCanvas.transform.localScale = new Vector3(0.025f, 0.025f, 0.025f);
 
             Canvas _canvas = _watermarkCanvas.AddComponent<Canvas>();
+#if !LEGATO_HMUI_PLAIN_TMP
             _watermarkCanvas.AddComponent<CurvedCanvasSettings>();
+#endif
             _canvas.renderMode = RenderMode.WorldSpace;
             _canvas.enabled = false;
             TMP_Text _text = CreateText(_canvas.transform as RectTransform, replayText, new Vector2(0, 10), new Vector2(100, 20), 15f);
@@ -55,7 +57,12 @@ namespace ScoreSaber.Features.Replays.Legacy.UI {
         }
 
         public TextMeshProUGUI CreateText(RectTransform parent, string text, Vector2 anchoredPosition, Vector2 sizeDelta, float fontSize) {
-
+#if LEGATO_HMUI_PLAIN_TMP
+            var label = CurvedTextFactory.Create(parent, text, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), anchoredPosition, sizeDelta);
+            label.fontSize = fontSize;
+            label.color = Color.white;
+            return label;
+#else
             GameObject gameObject = new GameObject("CustomUIText-ScoreSaber");
             gameObject.SetActive(false);
             TextMeshProUGUI textMeshProUGUI = gameObject.AddComponent<TextMeshProUGUI>();
@@ -70,6 +77,7 @@ namespace ScoreSaber.Features.Replays.Legacy.UI {
             textMeshProUGUI.rectTransform.anchoredPosition = anchoredPosition;
             gameObject.SetActive(true);
             return textMeshProUGUI;
+#endif
         }
 
         public string GetFriendlyModifiers(GameplayModifiers gameplayModifiers) {

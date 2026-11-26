@@ -1,3 +1,22 @@
+#if LEGATO_BEFORE_MULTIPLAYER
+using HarmonyLib;
+
+namespace ScoreSaber.Features.Replays.Playback {
+    [HarmonyPatch(typeof(BeatmapObjectSpawnMovementData), nameof(BeatmapObjectSpawnMovementData.Init))]
+    internal static class ReplayMovementDataEventHandler {
+        private static void Prefix(BeatmapObjectSpawnMovementData __instance, float startNoteJumpMovementSpeed,
+            float startBPM, ref float noteJumpStartBeatOffset) {
+            if (!ReplayStateRegistry.IsModernPlaybackEnabled || !Plugin.SettingsService.Current.useRecordedPlayerSettings ||
+                startNoteJumpMovementSpeed <= 0f || startBPM <= 0f) return;
+            var replay = ReplayStateRegistry.Current.LoadedReplayFile;
+            if (replay == null || !replay.metadata.HasPlaySettingsExtension) return;
+            float distance = replay.metadata.JumpDistance;
+            if (distance <= 0f || float.IsNaN(distance) || float.IsInfinity(distance)) return;
+            noteJumpStartBeatOffset = NativeMovement.ReplayJumpOffset(__instance, distance, startNoteJumpMovementSpeed, startBPM);
+        }
+    }
+}
+#else
 using Legato.Gameplay.Movement;
 using ScoreSaber.Core.Configuration;
 using ScoreSaber.Features.Replays.Format;
@@ -31,3 +50,4 @@ namespace ScoreSaber.Features.Replays.Playback {
         }
     }
 }
+#endif

@@ -7,11 +7,17 @@ using UnityEngine;
 using Zenject;
 
 namespace ScoreSaber.Features.Replays.Playback {
-    internal class ReplayTimeSyncController : TimeSynchronizer, ITickable, IDisposable {
+    internal partial class ReplayTimeSyncController : TimeSynchronizer, ITickable
+#if !LEGATO_BEFORE_MULTIPLAYER
+        , IDisposable
+#endif
+    {
+#if !LEGATO_BEFORE_MULTIPLAYER
         private static readonly BindingFlags DespawnFlags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
         private static readonly MethodInfo DespawnNote = typeof(BeatmapObjectManager).GetMethod("Despawn", DespawnFlags, null, new[] { typeof(NoteController) }, null);
         private static readonly MethodInfo DespawnSlider = typeof(BeatmapObjectManager).GetMethod("Despawn", DespawnFlags, null, new[] { typeof(SliderController) }, null);
         private static readonly MethodInfo DespawnObstacle = typeof(BeatmapObjectManager).GetMethod("Despawn", DespawnFlags, null, new[] { typeof(ObstacleController) }, null);
+#endif
         private const float KeyboardSeekSeconds = 5f;
 
         private static readonly KeyCode[] TimeJumpKeys = {
@@ -30,14 +36,15 @@ namespace ScoreSaber.Features.Replays.Playback {
         private readonly List<IScroller> _scrollers;
         private readonly AudioManager _audioManager;
         private readonly BeatmapObjectManager _beatmapObjectManager;
+        private readonly NoteCutSoundEffectManager _noteCutSoundEffectManager;
+        private bool _paused;
+#if !LEGATO_BEFORE_MULTIPLAYER
         private readonly BeatmapCallbacksUpdater _beatmapCallbacksUpdater;
         private readonly IReadonlyBeatmapData _beatmapData;
         private readonly ReplaySeekInterop _seekInterop;
         private readonly List<IBeatmapObjectController> _spawnedBeatmapObjects;
         private AudioTimeSyncController.InitData _audioInitData;
-        private NoteCutSoundEffectManager _noteCutSoundEffectManager;
         private BeatmapCallbacksController _beatmapObjectCallbackController;
-        private bool _paused;
 
         public ReplayTimeSyncController(List<IScroller> scrollers, BasicBeatmapObjectManager basicBeatmapObjectManager, NoteCutSoundEffectManager noteCutSoundEffectManager, AudioTimeSyncController.InitData audioInitData, BeatmapCallbacksUpdater beatmapCallbacksUpdater, DiContainer container) {
             _scrollers = scrollers;
@@ -51,6 +58,7 @@ namespace ScoreSaber.Features.Replays.Playback {
             _seekInterop = new ReplaySeekInterop(container, _beatmapData);
             _audioManager = noteCutSoundEffectManager._audioManager;
         }
+#endif
 
         public void Tick() {
             int index = TimeJumpKeyIndex();
@@ -103,6 +111,7 @@ namespace ScoreSaber.Features.Replays.Playback {
                 scroller.TimeUpdate(audioTimeSyncController.songTime);
         }
 
+#if !LEGATO_BEFORE_MULTIPLAYER
         public void OverrideTime(float time) {
             if (!audioTimeSyncController.isReady || float.IsNaN(time) || float.IsInfinity(time)) return;
             time = Mathf.Clamp(time, 0f, audioTimeSyncController.songLength);
@@ -110,9 +119,7 @@ namespace ScoreSaber.Features.Replays.Playback {
 
             var _audioTimeSyncController = audioTimeSyncController; // UMBRAMEGALUL
             _seekInterop.RequestNoodleReprocess();
-#if !LEGATO_BEFORE_MULTIPLAYER
             HarmonyPatches.CutSoundEffectOverride.Buffer = true;
-#endif
             CancelAllHitSounds();
             bool wasPlaying = audioTimeSyncController.IsPlaying();
             audioTimeSyncController.Pause();
@@ -190,5 +197,6 @@ namespace ScoreSaber.Features.Replays.Playback {
             _noteCutSoundEffectManager.SetField("_prevNoteATime", -1f);
             _noteCutSoundEffectManager.SetField("_prevNoteBTime", -1f);
         }
+#endif
     }
 }

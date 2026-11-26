@@ -17,15 +17,15 @@ namespace ScoreSaber.Features.Replays.HarmonyPatches {
         }
 
         public void Initialize() {
-            _oldLeft = _saberManager.leftSaber.disableCutting;
-            _oldRight = _saberManager.rightSaber.disableCutting;
-            _saberManager.leftSaber.disableCutting = true;
-            _saberManager.rightSaber.disableCutting = true;
+            _oldLeft = ReplaySaberAccess.GetLeftSaber(_saberManager).disableCutting;
+            _oldRight = ReplaySaberAccess.GetRightSaber(_saberManager).disableCutting;
+            ReplaySaberAccess.GetLeftSaber(_saberManager).disableCutting = true;
+            ReplaySaberAccess.GetRightSaber(_saberManager).disableCutting = true;
         }
 
         public void Dispose() {
-            if (_saberManager.leftSaber != null) _saberManager.leftSaber.disableCutting = _oldLeft;
-            if (_saberManager.rightSaber != null) _saberManager.rightSaber.disableCutting = _oldRight;
+            if (ReplaySaberAccess.GetLeftSaber(_saberManager) != null) ReplaySaberAccess.GetLeftSaber(_saberManager).disableCutting = _oldLeft;
+            if (ReplaySaberAccess.GetRightSaber(_saberManager) != null) ReplaySaberAccess.GetRightSaber(_saberManager).disableCutting = _oldRight;
         }
     }
 #else
@@ -41,7 +41,7 @@ namespace ScoreSaber.Features.Replays.HarmonyPatches {
         [AffinityPrefix, AffinityPatch(typeof(NoteCutter), nameof(NoteCutter.Cut))]
         private bool CancelCut(Saber saber) {
 
-            return !(saber == _saberManager.leftSaber || saber == _saberManager.rightSaber);
+            return !(saber == ReplaySaberAccess.GetLeftSaber(_saberManager) || saber == ReplaySaberAccess.GetRightSaber(_saberManager));
         }
     }
 #endif

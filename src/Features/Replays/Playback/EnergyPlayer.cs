@@ -9,16 +9,15 @@ using Zenject;
 
 namespace ScoreSaber.Features.Replays.Playback {
     internal class EnergyPlayer : TimeSynchronizer, IScroller {
+#if !LEGATO_BEFORE_MULTIPLAYER
         private const float EnergyIconPositionX = 59f;
         private const string LaserCloudName = "Laser";
         private const string EnergyIconEmptyName = "EnergyIconEmpty";
         private const string EnergyIconFullName = "EnergyIconFull";
         private const float EnergyIconTransparentAlpha = 0.251f;
 
-        private GameEnergyCounter _gameEnergyCounter;
         private GameEnergyUIPanel _gameEnergyUIPanel;
         private PlayerDataModel _playerDataModel;
-        private readonly List<EnergyEvent> _energyEvents;
         private readonly Dictionary<RectTransform, Vector3> _initialEnergyIconPositions = new Dictionary<RectTransform, Vector3>();
         private bool _energyUIPanelObjectsResolved;
         private Transform _laserCloud;
@@ -26,22 +25,41 @@ namespace ScoreSaber.Features.Replays.Playback {
         private Transform _energyIconEmpty;
         private ImageView _energyIconFullImage;
         private ImageView _energyIconEmptyImage;
+#endif
+        private readonly GameEnergyCounter _gameEnergyCounter;
+        private readonly List<EnergyEvent> _energyEvents;
 
+#if LEGATO_BEFORE_MULTIPLAYER
+        public EnergyPlayer(ReplayFile file, GameEnergyCounter gameEnergyCounter) {
+            _gameEnergyCounter = gameEnergyCounter;
+#else
         public EnergyPlayer(ReplayFile file, GameEnergyCounter gameEnergyCounter, PlayerDataModel playerDataModel, DiContainer container) {
 
             _gameEnergyCounter = gameEnergyCounter;
             _playerDataModel = playerDataModel;
             _gameEnergyUIPanel = container.TryResolve<GameEnergyUIPanel>();
+#endif
             _energyEvents = file.energyKeyframes;
         }
 
         public void TimeUpdate(float newTime) {
 
             int nextIndex = ReplayTimeSearch.CountAtOrBefore(_energyEvents, newTime, energyEvent => energyEvent.Time);
-            float energy = nextIndex > 0 ? _energyEvents[nextIndex - 1].Energy : 0.5f;
+            float initialEnergy =
+#if LEGATO_BEFORE_MULTIPLAYER
+                _gameEnergyCounter.energyType == GameplayModifiers.EnergyType.Battery ? 1f : 0.5f;
+#else
+                0.5f;
+#endif
+            float energy = nextIndex > 0 ? _energyEvents[nextIndex - 1].Energy : initialEnergy;
+#if LEGATO_BEFORE_MULTIPLAYER
+            LegacyReplayGameplay.RestoreEnergy(_gameEnergyCounter, Mathf.Clamp01(energy), notifyFailure: false);
+#else
             UpdateEnergy(energy);
+#endif
         }
 
+#if !LEGATO_BEFORE_MULTIPLAYER
         private void UpdateEnergy(float energy) {
 
             bool isFailingEnergy = energy <= Mathf.Epsilon;
@@ -206,5 +224,6 @@ namespace ScoreSaber.Features.Replays.Playback {
             color.a = EnergyIconTransparentAlpha;
             image.color = color;
         }
+#endif
     }
 }

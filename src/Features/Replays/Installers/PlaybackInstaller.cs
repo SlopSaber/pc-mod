@@ -33,7 +33,9 @@ namespace ScoreSaber.Features.Replays.Installers {
                     Container.BindInterfacesTo<ScorePlayer>().AsSingle();
                     Container.BindInterfacesTo<ComboPlayer>().AsSingle();
                     Container.BindInterfacesTo<MultiplierPlayer>().AsSingle();
+#if !LEGATO_BEFORE_MULTIPLAYER
                     Container.BindInterfacesTo<ReplayMovementDataEventHandler>().AsSingle();
+#endif
                     if (_gameplayCoreSceneSetupData.playerSpecificSettings.automaticPlayerHeight)
                         Container.BindInterfacesTo<HeightPlayer>().AsSingle();
                     Container.BindInterfacesAndSelfTo<ReplayTimeSyncController>().AsSingle();

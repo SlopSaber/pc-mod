@@ -53,8 +53,19 @@ namespace ScoreSaber.Features.Leaderboards.UI {
 
         private Color _scoreSaberBlue;
         private Gradient _theWilliamGradient;
-        internal static readonly FieldAccessor<ImageView, float>.Accessor ImageSkew = FieldAccessor<ImageView, float>.GetAccessor("_skew");
+#if !LEGATO_BEFORE_MULTIPLAYER
+        private static readonly FieldAccessor<ImageView, float>.Accessor ImageSkew = FieldAccessor<ImageView, float>.GetAccessor("_skew");
         internal static readonly FieldAccessor<ImageView, bool>.Accessor ImageGradient = FieldAccessor<ImageView, bool>.GetAccessor("_gradient");
+#endif
+
+        internal static void SetImageSkew(Image image, float skew) {
+            if (image is not ImageView view) return;
+#if LEGATO_BEFORE_MULTIPLAYER
+            view.Skew = skew;
+#else
+            ImageSkew(ref view) = skew;
+#endif
+        }
 
         internal event Action Ready;
         internal event Action Disabled;
@@ -155,10 +166,16 @@ namespace ScoreSaber.Features.Leaderboards.UI {
 
             _background = outer.GetBackground() as ImageView;
             if (_background != null) {
+#if LEGATO_BEFORE_MULTIPLAYER
+                _background.TopColor = Color.white;
+                _background.BottomColor = new Color(1f, 1f, 1f, 0f);
+                _background.Gradient = true;
+#else
                 _background.color0 = Color.white;
                 _background.color1 = new Color(1f, 1f, 1f, 0f);
                 ImageGradient(ref _background) = true;
-                ImageSkew(ref _background) = 0.18f;
+#endif
+                SetImageSkew(_background, 0.18f);
                 _background.enabled = false;
                 _background.enabled = true;
             }
@@ -170,7 +187,7 @@ namespace ScoreSaber.Features.Leaderboards.UI {
 
             if (separator != null) {
                 separator.name = "Separator";
-                ImageSkew(ref separator) = 0.18f;
+                SetImageSkew(separator, 0.18f);
                 separator.SetVerticesDirty();
             }
 

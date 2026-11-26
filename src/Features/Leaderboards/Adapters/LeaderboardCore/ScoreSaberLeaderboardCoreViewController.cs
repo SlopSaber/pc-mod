@@ -17,6 +17,12 @@ using UnityEngine.UI;
 using Zenject;
 using static HMUI.IconSegmentedControl;
 
+#if LEGATO_BEFORE_MULTIPLAYER
+using SeparatorGraphic = UnityEngine.UI.Image;
+#else
+using SeparatorGraphic = HMUI.ImageView;
+#endif
+
 namespace ScoreSaber.Features.Leaderboards.Adapters.LeaderboardCore {
 
     [HotReload(RelativePathToLayout = @"./ScoreSaberLeaderboardCoreViewController.bsml")]
@@ -172,8 +178,14 @@ namespace ScoreSaber.Features.Leaderboards.Adapters.LeaderboardCore {
             base.OnDestroy();
             if (_innerTable != null) {
                 _innerTable.didSelectCellWithIdxEvent -= TableDidSelectCellWithIdx;
+#if !LEGATO_BEFORE_MULTIPLAYER
                 _innerTable.didReloadDataEvent -= TableDidReloadData;
+#endif
             }
+#if LEGATO_BEFORE_MULTIPLAYER
+            if (_nativeScroller != null)
+                _nativeScroller.positionDidChangeEvent -= TableDidScroll;
+#endif
             if (_scopeControl != null) {
                 _scopeControl.didSelectCellEvent -= ScopeSegmentedControlDidSelectCell;
             }
@@ -275,8 +287,16 @@ namespace ScoreSaber.Features.Leaderboards.Adapters.LeaderboardCore {
             _innerTable.selectionType = TableViewSelectionType.Single;
             _innerTable.didSelectCellWithIdxEvent -= TableDidSelectCellWithIdx;
             _innerTable.didSelectCellWithIdxEvent += TableDidSelectCellWithIdx;
+#if LEGATO_BEFORE_MULTIPLAYER
+            if (_nativeScroller == null) {
+                _nativeScroller = TableScroller(ref _innerTable);
+                if (_nativeScroller != null)
+                    _nativeScroller.positionDidChangeEvent += TableDidScroll;
+            }
+#else
             _innerTable.didReloadDataEvent -= TableDidReloadData;
             _innerTable.didReloadDataEvent += TableDidReloadData;
+#endif
         }
 
         private void TableDidSelectCellWithIdx(TableView tableView, int index) {
@@ -284,7 +304,15 @@ namespace ScoreSaber.Features.Leaderboards.Adapters.LeaderboardCore {
             SelectScore(index);
         }
 
+#if LEGATO_BEFORE_MULTIPLAYER
+        private static readonly FieldAccessor<TableView, TableViewScroller>.Accessor TableScroller =
+            FieldAccessor<TableView, TableViewScroller>.GetAccessor("_scroller");
+        private TableViewScroller _nativeScroller;
+
+        private void TableDidScroll(TableViewScroller scroller, float position) => ConfigureVisibleCells();
+#else
         private void TableDidReloadData(TableView tableView) => ConfigureVisibleCells();
+#endif
 
         private void ConfigureVisibleCells() {
             if (_innerTable == null) {
@@ -319,7 +347,7 @@ namespace ScoreSaber.Features.Leaderboards.Adapters.LeaderboardCore {
                 clickHandler = cell.gameObject.AddComponent<LeaderboardRowClickHandler>();
             }
 
-            clickHandler.Configure(cell.idx, _innerTable, SeparatorImage(ref cell) as ImageView);
+            clickHandler.Configure(cell.idx, _innerTable, SeparatorImage(ref cell) as SeparatorGraphic);
         }
 
         private static void EnableRichText(LeaderboardTableCell cell) {
@@ -531,13 +559,13 @@ namespace ScoreSaber.Features.Leaderboards.Adapters.LeaderboardCore {
         private static readonly Color NormalColor1 = new Color(1f, 1f, 1f, 0f);
 
         private Graphic _graphic;
-        private ImageView _separator;
+        private SeparatorGraphic _separator;
         private Vector3 _separatorScale;
         private TableView _tableView;
         private int _index;
         private bool _isScaled;
 
-        internal void Configure(int index, TableView tableView, ImageView separator) {
+        internal void Configure(int index, TableView tableView, SeparatorGraphic separator) {
             _index = index;
             _tableView = tableView;
             _separator = separator;
@@ -597,10 +625,12 @@ namespace ScoreSaber.Features.Leaderboards.Adapters.LeaderboardCore {
                 _separator,
                 _separator.color,
                 targetColor,
+#if !LEGATO_BEFORE_MULTIPLAYER
                 _separator.color0,
                 targetColor0,
                 _separator.color1,
                 targetColor1,
+#endif
                 duration));
         }
 
@@ -624,28 +654,35 @@ namespace ScoreSaber.Features.Leaderboards.Adapters.LeaderboardCore {
         }
 
         private static IEnumerator LerpColors(
-            ImageView target,
+            SeparatorGraphic target,
             Color startColor,
             Color endColor,
+#if !LEGATO_BEFORE_MULTIPLAYER
             Color startColor0,
             Color endColor0,
             Color startColor1,
             Color endColor1,
+#endif
             float duration) {
 
             float elapsedTime = 0f;
-            while (elapsedTime < duration) {
+            while (target != null && elapsedTime < duration) {
                 float t = elapsedTime / duration;
                 target.color = Color.Lerp(startColor, endColor, t);
+#if !LEGATO_BEFORE_MULTIPLAYER
                 target.color0 = Color.Lerp(startColor0, endColor0, t);
                 target.color1 = Color.Lerp(startColor1, endColor1, t);
+#endif
                 elapsedTime += Time.deltaTime;
                 yield return null;
             }
 
+            if (target == null) yield break;
             target.color = endColor;
+#if !LEGATO_BEFORE_MULTIPLAYER
             target.color0 = endColor0;
             target.color1 = endColor1;
+#endif
         }
     }
 }

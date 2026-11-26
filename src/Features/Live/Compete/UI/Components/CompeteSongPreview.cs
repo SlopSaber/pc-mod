@@ -21,6 +21,15 @@ namespace ScoreSaber.Features.Live.Compete.UI.Components {
         private RectTransform _contentTransform;
         private CompeteSongSelection _song;
         private int _coverRequestVersion;
+#if LEGATO_BEFORE_MULTIPLAYER
+        private Sprite _ownedCover;
+
+        internal void ReleaseCover() {
+            _coverRequestVersion++;
+            UnityEngine.Object.Destroy(_ownedCover);
+            _ownedCover = null;
+        }
+#endif
 
         internal string Name { get; private set; } = string.Empty;
         internal string Detail { get; private set; } = string.Empty;
@@ -82,18 +91,31 @@ namespace ScoreSaber.Features.Live.Compete.UI.Components {
             }
 
             if (song == null || song.BeatmapLevel == null) {
+#if LEGATO_BEFORE_MULTIPLAYER
+                ReleaseCover();
+#endif
                 _coverImage.sprite = null;
                 _coverImage.color = Color.clear;
                 return;
             }
 
             try {
+#if LEGATO_BEFORE_MULTIPLAYER
+                Texture2D texture = await song.BeatmapLevel.previewMediaData.GetCoverTextureAsync();
+#else
                 Sprite cover = await song.BeatmapLevel.previewMediaData.GetCoverSpriteAsync();
+#endif
                 await UnityMainThreadTaskScheduler.Factory.StartNew(() => {
                     if (requestVersion != _coverRequestVersion || _coverImage == null) {
                         return;
                     }
 
+#if LEGATO_BEFORE_MULTIPLAYER
+                    UnityEngine.Object.Destroy(_ownedCover);
+                    Sprite cover = texture == null ? null : Sprite.Create(texture,
+                        new Rect(0, 0, texture.width, texture.height), new Vector2(0.5f, 0.5f));
+                    _ownedCover = cover;
+#endif
                     _coverImage.sprite = cover;
                     _coverImage.color = cover == null ? Color.clear : Color.white;
                 });

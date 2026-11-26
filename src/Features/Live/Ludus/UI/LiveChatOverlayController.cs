@@ -192,13 +192,21 @@ namespace ScoreSaber.Features.Live.Ludus.UI {
             if (_visible) {
                 _screen.gameObject.SetActive(true);
                 FlushViewStateIfVisible();
+#if LEGATO_HMUI_ACTIVATION_ENUMS
+                _screen.SetRootViewController(_viewController, !animated);
+#else
                 _screen.SetRootViewController(_viewController, animated ? ViewController.AnimationType.In : ViewController.AnimationType.None);
+#endif
                 _viewController.ResumeStatusAutoClear();
                 Plugin.Log.Info($"Live chat overlay shown. connected={_ludusSession.IsConnectedToLudus}");
                 return;
             }
 
+#if LEGATO_HMUI_ACTIVATION_ENUMS
+            _screen.SetRootViewController(null, !animated);
+#else
             _screen.SetRootViewController(null, animated ? ViewController.AnimationType.Out : ViewController.AnimationType.None);
+#endif
             _screen.gameObject.SetActive(false);
             Plugin.Log.Info("Live chat overlay hidden.");
         }

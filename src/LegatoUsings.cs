@@ -4,6 +4,7 @@ global using Legato.Gameplay;
 global using Legato.Gameplay.Controllers;
 #if LEGATO_BEFORE_MULTIPLAYER
 global using CurvedTextMeshPro = TMPro.TextMeshProUGUI;
+global using ImageView = BeatSaberMarkupLanguage.Components.LegacyImageView;
 global using ComboController = ScoreController;
 global using EnvironmentsListModel = EnvironmentsListSO;
 global using IGameEnergyCounter = GameEnergyCounter;

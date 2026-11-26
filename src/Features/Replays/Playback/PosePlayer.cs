@@ -120,12 +120,16 @@ namespace ScoreSaber.Features.Replays.Playback {
             _presentation.MaintainSpectatorCamera(_fpfcSettings.Enabled);
 
             if (_settings.Current.enableReplayFrameRenderer) {
+#if LEGATO_BEFORE_MULTIPLAYER
+                _presentation.StartFrameCapture(_desktopCamera, _settings.Current.replayFramePath);
+#else
                 var ss = Resources.FindObjectsOfTypeAll<ScreenshotRecorder>().Last();
                 ss.directory = _settings.Current.replayFramePath;
                 ss.enabled = true;
                 _desktopCamera.depth = 1;
                 var gc = Resources.FindObjectsOfTypeAll<DisableGCWhileEnabled>().Last();
                 gc.enabled = false;
+#endif
             }
         }
 
@@ -169,18 +173,18 @@ namespace ScoreSaber.Features.Replays.Playback {
 
             if (_saberEnabled) {
 
-                _saberManager.leftSaber.OverridePositionAndRotation(
+                ReplaySaberAccess.GetLeftSaber(_saberManager).OverridePositionAndRotation(
                     originParentTransform.TransformPoint(Vector3.Lerp(activePose.Left.Position.Convert(), nextPose.Left.Position.Convert(), lerpTime)),
                     originParentTransform.rotation * Quaternion.Lerp(activePose.Left.Rotation.Convert(), nextPose.Left.Rotation.Convert(), lerpTime)
                 );
 
-                _saberManager.rightSaber.OverridePositionAndRotation(
+                ReplaySaberAccess.GetRightSaber(_saberManager).OverridePositionAndRotation(
                     originParentTransform.TransformPoint(Vector3.Lerp(activePose.Right.Position.Convert(), nextPose.Right.Position.Convert(), lerpTime)),
                     originParentTransform.rotation * Quaternion.Lerp(activePose.Right.Rotation.Convert(), nextPose.Right.Rotation.Convert(), lerpTime)
                 );
             } else {
-                _saberManager.leftSaber.OverridePositionAndRotation(Vector3.zero, new Quaternion(0, 0, 0, 0));
-                _saberManager.rightSaber.OverridePositionAndRotation(Vector3.zero, new Quaternion(0, 0, 0, 0));
+                ReplaySaberAccess.GetLeftSaber(_saberManager).OverridePositionAndRotation(Vector3.zero, new Quaternion(0, 0, 0, 0));
+                ReplaySaberAccess.GetRightSaber(_saberManager).OverridePositionAndRotation(Vector3.zero, new Quaternion(0, 0, 0, 0));
             }
 
 

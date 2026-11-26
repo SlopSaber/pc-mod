@@ -1,5 +1,8 @@
 using System;
 using System.Collections.Generic;
+#if LEGATO_BEFORE_MULTIPLAYER
+using IPA.Utilities;
+#endif
 using ScoreSaber.Features.Replays.Compatibility;
 using UnityEngine;
 
@@ -13,6 +16,9 @@ namespace ScoreSaber.Features.Replays.Playback {
         private bool _mainCameraEnabled;
         private bool _mainCameraActive;
         private bool _headWasOverridden;
+        private GameObject _frameCapture;
+        private int _previousCaptureFramerate;
+        private RenderTexture _previousTargetTexture;
 #else
         private readonly PlayerVRControllersManager _controllers;
 #endif
@@ -57,6 +63,19 @@ namespace ScoreSaber.Features.Replays.Playback {
             UnityEngine.XR.XRDevice.DisableAutoXRCameraTracking(camera, true);
             _ownedDesktopCamera = camera;
             return camera;
+        }
+
+        public void StartFrameCapture(Camera camera, string outputPath) {
+            _previousCaptureFramerate = Time.captureFramerate;
+            _previousTargetTexture = camera.targetTexture;
+            _frameCapture = new GameObject("Replay Frame Capture");
+            _frameCapture.SetActive(false);
+            _frameCapture.transform.SetParent(camera.transform, false);
+            var recorder = _frameCapture.AddComponent<ScreenshotRecorder>();
+            recorder.SetField("_camera", camera);
+            recorder.SetField("_folder", outputPath);
+            recorder.SetField("_recordingType", ScreenshotRecorder.RecordingType.Sequence);
+            _frameCapture.SetActive(true);
         }
 
         private VRController LeftController => _player.leftSaber._vrController;
@@ -212,6 +231,12 @@ namespace ScoreSaber.Features.Replays.Playback {
             _disabledListeners.Clear();
 
 #if LEGATO_BEFORE_MULTIPLAYER
+            if (_frameCapture != null) {
+                _frameCapture.SetActive(false);
+                if (_ownedDesktopCamera != null) _ownedDesktopCamera.targetTexture = _previousTargetTexture;
+                Time.captureFramerate = _previousCaptureFramerate;
+                UnityEngine.Object.Destroy(_frameCapture);
+            }
             if (_originalMainCamera != null) {
                 _originalMainCamera._camera = _originalCamera;
                 _originalMainCamera.enabled = _mainCameraEnabled;

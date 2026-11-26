@@ -109,8 +109,7 @@ namespace ScoreSaber.Features.MainMenu.MainFlow.GlobalLeaderboard {
             Button[] buttons = new Button[2] { _dismissButton, _moreInfoButton };
             foreach (var button in buttons) {
                 foreach (var imageView in button.GetComponentsInChildren<ImageView>()) {
-                    var image = imageView;
-                    PanelView.ImageSkew(ref image) = 0f;
+                    PanelView.SetImageSkew(imageView, 0f);
                 }
             }
 

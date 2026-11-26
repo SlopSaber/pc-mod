@@ -22,7 +22,7 @@ namespace ScoreSaber.Features.Replays.UI {
 
         private void PosePlayer_DidUpdatePose(VRPoseGroup pose) {
 
-            DidReport?.Invoke(pose.FPS, _saberManager.leftSaber.GetMovementDataForLogic().bladeSpeed, _saberManager.rightSaber.GetMovementDataForLogic().bladeSpeed);
+            DidReport?.Invoke(pose.FPS, ReplaySaberAccess.GetBladeSpeed(ReplaySaberAccess.GetLeftSaber(_saberManager)), ReplaySaberAccess.GetBladeSpeed(ReplaySaberAccess.GetRightSaber(_saberManager)));
         }
 
         public void Dispose() {

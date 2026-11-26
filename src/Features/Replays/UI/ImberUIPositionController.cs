@@ -29,7 +29,9 @@ namespace ScoreSaber.Features.Replays.UI {
         private readonly Transform _menuControllerTransform;
         private readonly Transform _menuWrapperTransform;
         private readonly Transform _pauseMenuManagerTransform;
+#if !LEGATO_HMUI_PLAIN_TMP
         private readonly CurvedCanvasSettings _curve;
+#endif
         private readonly Canvas _canvas;
         private Vector3 _controllerOffset;
 
@@ -42,12 +44,18 @@ namespace ScoreSaber.Features.Replays.UI {
             _settings = settings;
             _leftController = pauseMenuManager.transform.Find("MenuControllers/ControllerLeft").GetComponent<VRController>();
             _rightController = pauseMenuManager.transform.Find("MenuControllers/ControllerRight").GetComponent<VRController>();
+#if LEGATO_BEFORE_MULTIPLAYER
+            _menuWrapperTransform = pauseMenuManager._pauseContainerTransform.Find("UI");
+#else
             _menuWrapperTransform = pauseMenuManager.transform.Find("Wrapper/MenuWrapper");
+#endif
             _pauseMenuManagerTransform = pauseMenuManager.transform;
             _menuControllerTransform = _leftController.transform.parent;
-            _vrGraphicsRaycaster = _menuWrapperTransform.GetComponentInChildren<VRGraphicRaycaster>();
+            _vrGraphicsRaycaster = _menuWrapperTransform.GetComponentInChildren<VRGraphicRaycaster>(true);
             _canvas = _vrGraphicsRaycaster.GetComponent<Canvas>();
+#if !LEGATO_HMUI_PLAIN_TMP
             _curve = _canvas.GetComponent<CurvedCanvasSettings>();
+#endif
             _controllerOffset = new Vector3(0f, 0f, -2f);
         }
 
@@ -74,7 +82,9 @@ namespace ScoreSaber.Features.Replays.UI {
 
             _isPaused = true;
             _menuWrapperTransform.gameObject.SetActive(false);
+#if !LEGATO_HMUI_PLAIN_TMP
             _curve.enabled = true;
+#endif
             _canvas.enabled = true;
             _menuWrapperTransform.gameObject.SetActive(true);
         }
@@ -99,7 +109,9 @@ namespace ScoreSaber.Features.Replays.UI {
                         _mainImberPanelView.StartCoroutine(KillMe(controller));
 
                         if (!_isPaused) {
+#if !LEGATO_HMUI_PLAIN_TMP
                             _curve.enabled = !_isActive;
+#endif
                             _canvas.enabled = !_isActive;
                             _menuWrapperTransform.gameObject.SetActive(_isActive);
                             _menuControllerTransform.gameObject.SetActive(_isActive);
@@ -133,8 +145,13 @@ namespace ScoreSaber.Features.Replays.UI {
             Vector3 viewOffset = _handTrack == XRNode.LeftHand ? new Vector3(0.25f, 0.25f, 0.25f) : new Vector3(-0.25f, 0.25f, 0.25f);
             Vector3 scrubberOffset = _handTrack == XRNode.LeftHand ? new Vector3(0.46f, -0.06f, 0.25f) : new Vector3(-0.46f, -0.06f, 0.25f);
 
+#if LEGATO_BEFORE_MULTIPLAYER
+            _mainImberPanelView.Transform.SetPositionAndRotation(controller.transform.TransformPoint(viewOffset), controller.transform.rotation);
+            _imberScrubber.transform.SetPositionAndRotation(controller.transform.TransformPoint(scrubberOffset), controller.transform.rotation);
+#else
             _mainImberPanelView.Transform.SetLocalPositionAndRotation(controller.transform.TransformPoint(viewOffset), controller.transform.rotation);
             _imberScrubber.transform.SetLocalPositionAndRotation(controller.transform.TransformPoint(scrubberOffset), controller.transform.rotation);
+#endif
         }
 
         private void OpenedUI() {

@@ -103,8 +103,12 @@ namespace ScoreSaber.Features.Replays.UI {
             _watermarkObject.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
             Canvas canvas = _watermarkObject.AddComponent<Canvas>();
             ((RectTransform)canvas.transform).sizeDelta = new Vector2(100f, 50f);
+#if LEGATO_HMUI_PLAIN_TMP
+            canvas.renderMode = RenderMode.WorldSpace;
+#else
             CurvedCanvasSettings curvedCanvasSettings = _watermarkObject.AddComponent<CurvedCanvasSettings>();
             curvedCanvasSettings.SetRadius(0f);
+#endif
             CurvedTextMeshPro curvedTextMeshPro = CurvedTextFactory.Create((RectTransform)canvas.transform, "Double click left trigger to open Replay menu", new Vector2(0f, 0f));
             curvedTextMeshPro.alignment = TMPro.TextAlignmentOptions.Center;
             curvedTextMeshPro.color = new Color(0.95f, 0.95f, 0.95f);

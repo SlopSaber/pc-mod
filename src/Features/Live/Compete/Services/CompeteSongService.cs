@@ -73,7 +73,18 @@ namespace ScoreSaber.Features.Live.Compete.Services {
                 return null;
             }
 
+#if LEGATO_BEFORE_MULTIPLAYER
+            await IPA.Utilities.UnityGame.SwitchToMainThreadAsync();
+            cancellationToken.ThrowIfCancellationRequested();
+            IPreviewBeatmapLevel preview = Loader.GetLevelByHash(hash.ToUpperInvariant());
+            if (preview == null) {
+                return null;
+            }
+            var loaded = await _beatmapLevelsModel.GetBeatmapLevelAsync(preview.levelID, cancellationToken);
+            BeatmapLevel level = loaded.isError || loaded.beatmapLevel == null ? null : new BeatmapLevel(loaded.beatmapLevel);
+#else
             BeatmapLevel level = await _beatmapLevelsModel.GetLevelByHash(hash, cancellationToken);
+#endif
             if (level == null) {
                 return null;
             }
@@ -345,11 +356,27 @@ namespace ScoreSaber.Features.Live.Compete.Services {
         }
 
         private static CompeteSongSelection CreateSongSelection(BeatmapLevel level, BeatmapKey key, LiveSongCommand song, LiveSongDetails scoreSaberDetails) {
+#if LEGATO_BEFORE_MULTIPLAYER
+            var difficulty = key.difficultyBeatmap;
+            if (difficulty == null) {
+                return null;
+            }
+            var data = difficulty.beatmapData;
+            var difficultyDetails = new BeatmapDifficultyDetails(level.allMappers, data.notesCount, data.notesCount,
+                data.obstaclesCount, data.bombsCount, difficulty.noteJumpMovementSpeed, difficulty.noteJumpStartBeatOffset);
+#else
             if (!level.TryGetDifficultyDetails(key, out BeatmapDifficultyDetails difficultyDetails)) {
                 return null;
             }
+#endif
 
+#if LEGATO_BEFORE_MULTIPLAYER
+            float njs = difficultyDetails.NoteJumpMovementSpeed > 0f
+                ? difficultyDetails.NoteJumpMovementSpeed
+                : key.difficulty.NoteJumpMovementSpeed();
+#else
             float njs = key.difficulty.NoteJumpMovementSpeed(difficultyDetails.NoteJumpMovementSpeed, false);
+#endif
 
             return new CompeteSongSelection(
                 level,

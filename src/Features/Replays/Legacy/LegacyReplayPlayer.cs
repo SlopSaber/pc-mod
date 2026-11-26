@@ -143,12 +143,16 @@ namespace ScoreSaber.Features.Replays.Legacy {
             _presentation.MaintainSpectatorCamera(_fpfcSettings.Enabled);
 
             if (_settings.Current.enableReplayFrameRenderer) {
+#if LEGATO_BEFORE_MULTIPLAYER
+                _presentation.StartFrameCapture(_desktopCamera, _settings.Current.replayFramePath);
+#else
                 var ss = Resources.FindObjectsOfTypeAll<ScreenshotRecorder>().Last();
                 ss.directory = _settings.Current.replayFramePath;
                 ss.enabled = true;
                 _desktopCamera.depth = 1;
                 var gc = Resources.FindObjectsOfTypeAll<DisableGCWhileEnabled>().Last();
                 gc.enabled = false;
+#endif
             }
         }
 
@@ -182,12 +186,12 @@ namespace ScoreSaber.Features.Replays.Legacy {
             if (keyframe1 == null || keyframe2 == null) { return; }
             float t = (time - keyframe1._time) / Mathf.Max(0.000001f, keyframe2._time - keyframe1._time);
 
-            _saberManager.rightSaber.OverridePositionAndRotation(
+            ReplaySaberAccess.GetRightSaber(_saberManager).OverridePositionAndRotation(
                   Vector3.Lerp(keyframe1._pos1, keyframe2._pos1, t),
                   Quaternion.Lerp(keyframe1._rot1, keyframe2._rot1, t)
               );
 
-            _saberManager.leftSaber.OverridePositionAndRotation(
+            ReplaySaberAccess.GetLeftSaber(_saberManager).OverridePositionAndRotation(
                 Vector3.Lerp(keyframe1._pos2, keyframe2._pos2, t),
               Quaternion.Lerp(keyframe1._rot2, keyframe2._rot2, t)
             );

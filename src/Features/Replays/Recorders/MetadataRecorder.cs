@@ -13,9 +13,16 @@ namespace ScoreSaber.Features.Replays.Recorders {
         private readonly ScoreSaberRuntimeInfo _runtimeInfo;
         private readonly AudioTimeSyncController.InitData _audioTimeSyncInitData;
         private readonly GameplayMetadataProvider _metadataProvider;
+#if LEGATO_BEFORE_MULTIPLAYER
+        private readonly ColorManager _colorManager;
+#endif
         private float _failTime;
 
-        public MetadataRecorder(GameplayCoreSceneSetupData gameplayCoreSceneSetupData, BeatmapObjectSpawnController.InitData beatmapObjectSpawnControllerInitData, IGameEnergyCounter gameEnergyCounter, RoomSettings roomSettings, ScoreSaberRuntimeInfo runtimeInfo, GameplayMetadataProvider metadataProvider, [InjectOptional] AudioTimeSyncController.InitData audioTimeSyncInitData) {
+        public MetadataRecorder(GameplayCoreSceneSetupData gameplayCoreSceneSetupData, BeatmapObjectSpawnController.InitData beatmapObjectSpawnControllerInitData, IGameEnergyCounter gameEnergyCounter, RoomSettings roomSettings, ScoreSaberRuntimeInfo runtimeInfo, GameplayMetadataProvider metadataProvider, [InjectOptional] AudioTimeSyncController.InitData audioTimeSyncInitData
+#if LEGATO_BEFORE_MULTIPLAYER
+            , ColorManager colorManager
+#endif
+        ) {
 
             _beatmapObjectSpawnControllerInitData = beatmapObjectSpawnControllerInitData;
             _gameEnergyCounter = gameEnergyCounter;
@@ -24,6 +31,9 @@ namespace ScoreSaber.Features.Replays.Recorders {
             _runtimeInfo = runtimeInfo;
             _metadataProvider = metadataProvider;
             _audioTimeSyncInitData = audioTimeSyncInitData;
+#if LEGATO_BEFORE_MULTIPLAYER
+            _colorManager = colorManager;
+#endif
         }
 
         public void Initialize() => _gameEnergyCounter.gameEnergyDidReach0Event += GameEnergyCounter_gameEnergyDidReach0Event;
@@ -40,6 +50,15 @@ namespace ScoreSaber.Features.Replays.Recorders {
                 Z = _roomSettings.Center.z
             };
 
+            var playerSettings = _gameplayCoreSceneSetupData.playerSpecificSettings;
+#if LEGATO_BEFORE_MULTIPLAYER
+            var colors = _colorManager._colorScheme ?? _colorManager._defaultColorScheme.colorScheme;
+            const int allEnvironmentEffects = 0;
+            const int noEnvironmentEffects = 10;
+            int effectsPreset = playerSettings.staticLights ? noEnvironmentEffects : allEnvironmentEffects;
+#else
+            var colors = _gameplayCoreSceneSetupData.colorScheme;
+#endif
             return new Metadata() {
                 Version = new Version("3.1.0"),
                 LevelID = _gameplayCoreSceneSetupData.GetBeatmapLevel().levelID,
@@ -63,24 +82,30 @@ namespace ScoreSaber.Features.Replays.Recorders {
                 HasPlaySettingsExtension = true,
                 SongSpeed = SongSpeed(),
                 JumpDistance = _metadataProvider.JumpDistance(_beatmapObjectSpawnControllerInitData),
-                LeftSaberColor = _gameplayCoreSceneSetupData.colorScheme?.saberAColor,
-                RightSaberColor = _gameplayCoreSceneSetupData.colorScheme?.saberBColor,
-                ObstacleColor = _gameplayCoreSceneSetupData.colorScheme?.obstaclesColor,
-                EnvironmentColor0 = _gameplayCoreSceneSetupData.colorScheme?.environmentColor0,
-                EnvironmentColor1 = _gameplayCoreSceneSetupData.colorScheme?.environmentColor1,
-                EnvironmentColorW = _gameplayCoreSceneSetupData.colorScheme?.environmentColorW,
-                EnvironmentColor0Boost = _gameplayCoreSceneSetupData.colorScheme?.environmentColor0Boost,
-                EnvironmentColor1Boost = _gameplayCoreSceneSetupData.colorScheme?.environmentColor1Boost,
-                EnvironmentColorWBoost = _gameplayCoreSceneSetupData.colorScheme?.environmentColorWBoost,
-                SupportsEnvironmentColorBoost = _gameplayCoreSceneSetupData.colorScheme?.supportsEnvironmentColorBoost ?? false,
-                EnvironmentEffectsFilterDefaultPreset = (int)_gameplayCoreSceneSetupData.playerSpecificSettings.environmentEffectsFilterDefaultPreset,
-                EnvironmentEffectsFilterExpertPlusPreset = (int)_gameplayCoreSceneSetupData.playerSpecificSettings.environmentEffectsFilterExpertPlusPreset,
+                LeftSaberColor = colors?.saberAColor,
+                RightSaberColor = colors?.saberBColor,
+                ObstacleColor = colors?.obstaclesColor,
+                EnvironmentColor0 = colors?.environmentColor0,
+                EnvironmentColor1 = colors?.environmentColor1,
+                EnvironmentColor0Boost = colors?.environmentColor0Boost,
+                EnvironmentColor1Boost = colors?.environmentColor1Boost,
+                SupportsEnvironmentColorBoost = colors?.supportsEnvironmentColorBoost ?? false,
+#if LEGATO_BEFORE_MULTIPLAYER
+                EnvironmentEffectsFilterDefaultPreset = effectsPreset,
+                EnvironmentEffectsFilterExpertPlusPreset = effectsPreset,
+                EnvironmentEffectsFilterPreset = effectsPreset,
+#else
+                EnvironmentColorW = colors?.environmentColorW,
+                EnvironmentColorWBoost = colors?.environmentColorWBoost,
+                EnvironmentEffectsFilterDefaultPreset = (int)playerSettings.environmentEffectsFilterDefaultPreset,
+                EnvironmentEffectsFilterExpertPlusPreset = (int)playerSettings.environmentEffectsFilterExpertPlusPreset,
                 EnvironmentEffectsFilterPreset = CurrentEnvironmentEffectsFilterPreset(),
-                NoTextsAndHuds = _gameplayCoreSceneSetupData.playerSpecificSettings.noTextsAndHuds,
-                SaberTrailIntensity = _gameplayCoreSceneSetupData.playerSpecificSettings.saberTrailIntensity,
-                HideNoteSpawnEffect = _gameplayCoreSceneSetupData.playerSpecificSettings.hideNoteSpawnEffect,
-                ArcsHapticFeedback = _gameplayCoreSceneSetupData.playerSpecificSettings.arcsHapticFeedback,
-                ArcVisibility = _metadataProvider.ArcVisibility(_gameplayCoreSceneSetupData.playerSpecificSettings),
+                HideNoteSpawnEffect = playerSettings.hideNoteSpawnEffect,
+                ArcsHapticFeedback = playerSettings.arcsHapticFeedback,
+#endif
+                NoTextsAndHuds = playerSettings.noTextsAndHuds,
+                SaberTrailIntensity = playerSettings.saberTrailIntensity,
+                ArcVisibility = _metadataProvider.ArcVisibility(playerSettings),
                 ControllerOffsets = ReplayControllerOffsets(_metadataProvider.ControllerPoses()),
             };
 
@@ -96,6 +121,7 @@ namespace ScoreSaber.Features.Replays.Recorders {
             return audioTimeSyncController != null ? audioTimeSyncController.timeScale : 1f;
         }
 
+#if !LEGATO_BEFORE_MULTIPLAYER
         private int CurrentEnvironmentEffectsFilterPreset() {
             if (_gameplayCoreSceneSetupData.GetBeatmapKey().difficulty == BeatmapDifficulty.ExpertPlus) {
                 return (int)_gameplayCoreSceneSetupData.playerSpecificSettings.environmentEffectsFilterExpertPlusPreset;
@@ -103,6 +129,7 @@ namespace ScoreSaber.Features.Replays.Recorders {
 
             return (int)_gameplayCoreSceneSetupData.playerSpecificSettings.environmentEffectsFilterDefaultPreset;
         }
+#endif
 
         private static ReplayControllerOffsets? ReplayControllerOffsets(ControllerPoseSet? controllerPoses) {
             if (!controllerPoses.HasValue) {

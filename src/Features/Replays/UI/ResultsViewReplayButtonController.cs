@@ -41,7 +41,11 @@ namespace ScoreSaber.Features.Replays.UI {
             _replayService.ReplaySerialized += ReplayServiceReplaySerialized;
         }
 
+#if LEGATO_BEFORE_MULTIPLAYER
+        private void ResultsViewController_didActivateEvent(bool firstActivation, HMUI.ViewController.ActivationType activationType) {
+#else
         private void ResultsViewController_didActivateEvent(bool firstActivation, bool addedToHierarchy, bool screenSystemEnabling) {
+#endif
 
             if (firstActivation) {
                 BsmlParser.Instance.Parse(
@@ -53,8 +57,14 @@ namespace ScoreSaber.Features.Replays.UI {
                 watchReplayButton.transform.localPosition = new Vector2(42.5f, 27f);
             }
             watchReplayButton.interactable = _serializedReplay != null;
+#if LEGATO_BEFORE_MULTIPLAYER
+            var difficulty = _resultsViewController._difficultyBeatmap;
+            _beatmapLevel = new BeatmapLevel(difficulty.level);
+            _beatmapKey = new BeatmapKey(difficulty);
+#else
             _beatmapLevel = _resultsViewController.GetBeatmapLevel();
             _beatmapKey = _resultsViewController.GetBeatmapKey();
+#endif
             _levelCompletionResults = _resultsViewController._levelCompletionResults;
             WaitForReplay(++_waitForReplayVersion).RunTask();
         }

@@ -1,3 +1,6 @@
+#if LEGATO_BEFORE_MULTIPLAYER
+using IPA.Utilities;
+#endif
 using ScoreSaber.Features.Replays;
 using System;
 
@@ -12,14 +15,16 @@ namespace ScoreSaber.Features.ScoreSubmission.Services {
         private bool _enabled = true;
         private Action<StandardLevelScenesTransitionSetupData, LevelCompletionResults> _standardCallback;
 
-        public ScoreSubmissionService(ReplayState replayState, StandardLevelScenesTransitionSetupData standardTransition
-#if !LEGATO_BEFORE_MULTIPLAYER
-            , MultiplayerLevelScenesTransitionSetupData multiplayerTransition
-#endif
-        ) {
+#if LEGATO_BEFORE_MULTIPLAYER
+        public ScoreSubmissionService(ReplayState replayState, MenuTransitionsHelper menuTransitions) {
+            _replayState = replayState;
+            _standardTransition = FieldAccessor<MenuTransitionsHelper, StandardLevelScenesTransitionSetupData>
+                .Get(menuTransitions, "_standardLevelScenesTransitionSetupData");
+#else
+        public ScoreSubmissionService(ReplayState replayState, StandardLevelScenesTransitionSetupData standardTransition,
+            MultiplayerLevelScenesTransitionSetupData multiplayerTransition) {
             _replayState = replayState;
             _standardTransition = standardTransition;
-#if !LEGATO_BEFORE_MULTIPLAYER
             _multiplayerTransition = multiplayerTransition;
 #endif
             ScoreSubmissionRegistry.Use(this);

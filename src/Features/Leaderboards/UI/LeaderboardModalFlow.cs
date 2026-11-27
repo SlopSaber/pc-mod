@@ -18,14 +18,20 @@ using UnityEngine;
 
 namespace ScoreSaber.Features.Leaderboards.UI {
     internal class LeaderboardModalFlow : IDisposable {
+#if !LEGATO_BEFORE_MULTIPLAYER
         private static readonly FieldAccessor<ModalView, bool>.Accessor AnimateParentCanvas =
             FieldAccessor<ModalView, bool>.GetAccessor("_animateParentCanvas");
+#endif
         private static readonly FieldAccessor<ModalView, bool>.Accessor ViewIsValid =
             FieldAccessor<ModalView, bool>.GetAccessor("_viewIsValid");
         private static readonly FieldAccessor<ModalView, CanvasGroup>.Accessor ParentCanvasGroup =
             FieldAccessor<ModalView, CanvasGroup>.GetAccessor("_parentCanvasGroup");
+#if LEGATO_BEFORE_MULTIPLAYER
+        private static readonly MethodInfo SetupView = AccessTools.Method(typeof(ModalView), "SetupView", Type.EmptyTypes);
+#else
         private static readonly MethodInfo SetupView = AccessTools.Method(typeof(ModalView), "SetupView");
         private static readonly MethodInfo GetModalRootTransform = AccessTools.Method(typeof(ModalView), "GetModalRootTransform");
+#endif
 
         private Transform _dimmedRoot;
 
@@ -73,11 +79,15 @@ namespace ScoreSaber.Features.Leaderboards.UI {
             }
 
             if (!ViewIsValid(ref modal) && modal.transform.parent != null) {
+#if LEGATO_BEFORE_MULTIPLAYER
+                SetupView?.Invoke(modal, null);
+#else
                 var arguments = new object[] { modal.transform.parent, null, null };
                 var modalRoot = GetModalRootTransform?.Invoke(null, arguments) as Transform;
                 if (modalRoot != null && SetupView != null) {
                     SetupView.Invoke(modal, new object[] { modalRoot });
                 }
+#endif
             }
 
             CanvasGroup previous = ParentCanvasGroup(ref modal);
@@ -88,7 +98,9 @@ namespace ScoreSaber.Features.Leaderboards.UI {
                 Plugin.Log.Debug($"Leaderboard modal dims '{dimmed.name}' instead of '{(previous != null ? previous.name : "nothing")}'");
                 ParentCanvasGroup(ref modal) = dimmed;
             }
+#if !LEGATO_BEFORE_MULTIPLAYER
             AnimateParentCanvas(ref modal) = true;
+#endif
         }
 
         internal void ShowScore(ScoreMap score) {
@@ -107,8 +119,10 @@ namespace ScoreSaber.Features.Leaderboards.UI {
             if (ScoreDetailView.detailModalRoot != null && _profileDetailView?.profileModalRoot != null) {
                 ScoreDetailView.detailModalRoot.gameObject.SetActive(false);
                 _profileDetailView.profileModalRoot.gameObject.SetActive(false);
+#if !LEGATO_BEFORE_MULTIPLAYER
                 AnimateParentCanvas(ref ScoreDetailView.detailModalRoot) = true;
                 AnimateParentCanvas(ref _profileDetailView.profileModalRoot) = true;
+#endif
             }
         }
 

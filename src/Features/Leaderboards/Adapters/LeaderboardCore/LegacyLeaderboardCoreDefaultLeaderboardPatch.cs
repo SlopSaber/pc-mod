@@ -27,11 +27,20 @@ namespace ScoreSaber.Features.Leaderboards.Adapters.LeaderboardCore {
         }
 
         private static void Postfix(object __instance, ref bool __result) {
-            if (!__result || !HasCustomLeaderboard(__instance) || !ScoreSaberBeatmapKey.IsCustomLevelId(__instance.GetSelectedLevelId())) {
+            if (!__result || !HasCustomLeaderboard(__instance) || !ScoreSaberBeatmapKey.IsCustomLevelId(GetSelectedLevelId(__instance))) {
                 return;
             }
 
             __result = false;
+        }
+
+        private static string GetSelectedLevelId(object navigation) {
+#if LEGATO_BEFORE_MULTIPLAYER
+            var selected = Traverse.Create(navigation).Field("selectedLevelKey").GetValue() as IDifficultyBeatmap;
+            return selected?.level?.levelID;
+#else
+            return navigation.GetSelectedLevelId();
+#endif
         }
 
         private static bool ShouldPatchLegacyLeaderboardCore() {

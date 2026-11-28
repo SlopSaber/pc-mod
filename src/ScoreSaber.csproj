@@ -462,6 +462,7 @@
     <EmbeddedResource Include="Resources\country.png" />
     <EmbeddedResource Include="Resources\cyanisa.furry" />
     <EmbeddedResource Include="Resources\info.png" />
+    <EmbeddedResource Include="Resources\settings.png" />
     <EmbeddedResource Include="Resources\light-sabers.png" />
     <EmbeddedResource Include="Resources\pixel.png" />
     <EmbeddedResource Include="Resources\replay.png" />

@@ -263,8 +263,13 @@ namespace ScoreSaber.Features.Replays {
                 var constructor = parametersType.GetConstructors().Single(method => method.GetParameters().FirstOrDefault()?.Name == "gameMode");
                 var arguments = constructor.GetParameters().Select(parameter => parameter.Name switch {
                     "gameMode" => (object)GameModes.ReplayName,
+#if LEGATO_BEFORE_MULTIPLAYER
+                    "difficultyBeatmap" => beatmapKey.difficultyBeatmap,
+                    "previewBeatmapLevel" => beatmapLevel.previewBeatmapLevel,
+#else
                     "beatmapKey" or "difficultyBeatmap" => Legato.Beatmaps.ReplayLaunchValues.Key(beatmapKey),
                     "beatmapLevel" or "previewBeatmapLevel" => Legato.Beatmaps.ReplayLaunchValues.Level(beatmapLevel),
+#endif
                     "overrideEnvironmentSettings" => environmentSettings,
                     "overrideColorScheme" or "beatmapOverrideColorScheme" => colorScheme,
                     "playerOverrideLightshowColors" => overrideLightshowColors,
@@ -286,7 +291,13 @@ namespace ScoreSaber.Features.Replays {
                 }).ToArray();
                 var startParameters = constructor.Invoke(arguments);
                 var manager = _container.Resolve(managerType);
-                managerType.GetMethod("Init", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(manager, new object[] { startParameters, false });
+                var init = managerType.GetMethod("Init", BindingFlags.Instance | BindingFlags.NonPublic);
+#if LEGATO_BEFORE_MULTIPLAYER
+                var flowCoordinator = _container.Resolve<MainFlowCoordinator>().YoungestChildFlowCoordinatorOrSelf();
+                init.Invoke(manager, new object[] { startParameters, flowCoordinator, false });
+#else
+                init.Invoke(manager, new object[] { startParameters, false });
+#endif
                 Plugin.Log.Info("Replay launch routed through Heck play views");
                 return true;
             } catch (Exception ex) {

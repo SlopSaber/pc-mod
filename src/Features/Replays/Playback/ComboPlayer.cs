@@ -12,17 +12,25 @@ namespace ScoreSaber.Features.Replays.Playback {
         private readonly List<ComboEvent> _comboEvents;
         private readonly float[] _scoringNoteEventTimes;
         private readonly float[] _comboLossTimes;
-        private readonly AnimationClip _comboLostClip;
 #if LEGATO_BEFORE_MULTIPLAYER
         private const string FullComboLostClipName = "ComboLost";
+        private AnimationClip _comboLostClip;
+        private bool _comboHudResolved;
 #else
         private const string FullComboLostClipName = "FullComboLost";
+        private readonly AnimationClip _comboLostClip;
 #endif
 
-        public ComboPlayer(ReplayFile file, ComboController comboController, ComboUIController comboUIController) {
+        public ComboPlayer(ReplayFile file, ComboController comboController
+#if !LEGATO_BEFORE_MULTIPLAYER
+            , ComboUIController comboUIController
+#endif
+        ) {
 
             _comboController = comboController;
+#if !LEGATO_BEFORE_MULTIPLAYER
             _comboUIController = comboUIController;
+#endif
             _comboEvents = file.comboKeyframes;
             _scoringNoteEventTimes = file.noteKeyframes
                 .Where(ReplayTimeSearch.IsScoringNoteEvent)
@@ -34,7 +42,9 @@ namespace ScoreSaber.Features.Replays.Playback {
                 .Select(ce => ce.Time)
                 .OrderBy(time => time)
                 .ToArray();
+#if !LEGATO_BEFORE_MULTIPLAYER
             _comboLostClip = comboUIController._animator.runtimeAnimatorController?.animationClips.FirstOrDefault(ac => ac.name == FullComboLostClipName);
+#endif
         }
 
         public void TimeUpdate(float newTime) {
@@ -53,6 +63,16 @@ namespace ScoreSaber.Features.Replays.Playback {
             for (int index = 0; index < nextIndex; index++)
                 maximumCombo = Math.Max(maximumCombo, _comboEvents[index].Combo);
             LegacyReplayGameplay.ApplyRecordedCombo(_comboController, combo, maximumCombo);
+            if (!_comboHudResolved) {
+                _comboHudResolved = true;
+                _comboUIController = UnityEngine.Object.FindObjectsOfType<ComboUIController>()
+                    .FirstOrDefault(panel => panel._scoreController == _comboController);
+                _comboLostClip = _comboUIController?._animator?.runtimeAnimatorController?.animationClips
+                    .FirstOrDefault(clip => clip.name == FullComboLostClipName);
+            }
+            if (_comboUIController == null || _comboUIController._animator == null) {
+                return;
+            }
 #else
             _comboController._combo = combo;
             _comboController._maxCombo = cutOrMissRecorded;

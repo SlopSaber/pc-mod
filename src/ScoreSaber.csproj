@@ -445,6 +445,7 @@
     <EmbeddedResource Include="$(ManifestPath)" LogicalName="$(AssemblyName).manifest.json" />
     <EmbeddedResource Include="Features\Leaderboards\UI\PanelView.bsml" />
     <EmbeddedResource Include="Features\Leaderboards\UI\ScoreSaberLeaderboardOverlayController.bsml" />
+    <EmbeddedResource Include="Features\Leaderboards\UI\LeaderboardModals.bsml" />
     <EmbeddedResource Include="Features\Leaderboards\Adapters\LeaderboardCore\ScoreSaberLeaderboardCoreViewController.bsml" />
     <EmbeddedResource Include="Features\Leaderboards\Adapters\LeaderboardCore\ScoreSaberLeaderboardCoreViewController.111.bsml" Condition="'$(LegatoTargetVersion)' == '1.11.1'" />
     <EmbeddedResource Include="Features\MainMenu\Settings\ViewControllers\MainSettingsViewController.bsml" />

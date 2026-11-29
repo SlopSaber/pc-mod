@@ -1,6 +1,5 @@
 using BeatSaberMarkupLanguage;
 using BeatSaberMarkupLanguage.Attributes;
-using BeatSaberMarkupLanguage.Parser;
 using ScoreSaber.Core.Presentation;
 using ScoreSaber.Features.Leaderboards.Adapters.LeaderboardCore;
 using ScoreSaber.Features.Leaderboards.Domain;
@@ -15,15 +14,13 @@ using Zenject;
 namespace ScoreSaber.Features.Leaderboards.UI {
     internal class ScoreSaberLeaderboardOverlayController {
         private const string OverlayResource = "ScoreSaber.Features.Leaderboards.UI.ScoreSaberLeaderboardOverlayController.bsml";
+        private const string ModalResource = "ScoreSaber.Features.Leaderboards.UI.LeaderboardModals.bsml";
         private const float AvatarRailBaseX = -24.4f;
 
         [UIComponent("root")]
         protected readonly RectTransform _root = null;
         [UIComponent("avatar-rail")]
         private readonly RectTransform _avatarRail = null;
-        [UIParams]
-        private readonly BSMLParserParams _parserParams = null;
-
         [UIValue("avatars")]
         internal List<LeaderboardAvatarView> Avatars => _avatarHost.Avatars;
 
@@ -31,7 +28,7 @@ namespace ScoreSaber.Features.Leaderboards.UI {
         protected ScoreDetailView scoreDetailView => _modalFlow.ScoreDetailView;
 
         [UIComponent("profile-detail-view")]
-        protected readonly ProfileDetailView _profileDetailView = null;
+        private ProfileDetailView _profileDetailView;
 
         private readonly DiContainer _container;
         private readonly ScoreSaberLeaderboardCoreViewController _leaderboardViewController;
@@ -72,8 +69,19 @@ namespace ScoreSaber.Features.Leaderboards.UI {
 
         private void Parse() {
             BsmlParser.Instance.Parse(BSMLHotReload.ResourceContent(typeof(ScoreSaberLeaderboardOverlayController).Assembly, OverlayResource), _leaderboardViewController.gameObject, this);
+            _root.name = "ScoreSaberLeaderboardElements";
+            _profileDetailView = null;
+            _modalFlow.Bind(EnsureModalsParsed, _leaderboardViewController.transform);
+        }
+
+        private void EnsureModalsParsed() {
+            if (_profileDetailView != null) {
+                return;
+            }
+
+            var parserParams = BsmlParser.Instance.Parse(BSMLHotReload.ResourceContent(typeof(ScoreSaberLeaderboardOverlayController).Assembly, ModalResource), _root.gameObject, this);
             _container.Inject(_profileDetailView);
-            _modalFlow.Bind(_parserParams, _profileDetailView, _leaderboardViewController.transform);
+            _modalFlow.BindModals(parserParams, _profileDetailView);
         }
 
         internal void ApplyAvatarLayout(LeaderboardMap leaderboard) {
@@ -84,10 +92,6 @@ namespace ScoreSaber.Features.Leaderboards.UI {
             _avatarRail.anchoredPosition = new Vector2(AvatarRailBaseX + LeaderboardRankLayout.OffsetFor(leaderboard), _avatarRail.anchoredPosition.y);
         }
 
-        [UIAction("#post-parse")]
-        public void Parsed() {
-            _root.name = "ScoreSaberLeaderboardElements";
-        }
     }
 
     internal static class LeaderboardRankLayout {

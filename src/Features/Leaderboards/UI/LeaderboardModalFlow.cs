@@ -42,6 +42,7 @@ namespace ScoreSaber.Features.Leaderboards.UI {
         private readonly GameSessionService _gameSessionService;
 
         private BSMLParserParams _parserParams;
+        private Action _ensureModalsParsed;
         private ProfileDetailView _profileDetailView;
         private bool _replayDownloading;
 
@@ -64,10 +65,16 @@ namespace ScoreSaber.Features.Leaderboards.UI {
             ScoreDetailView.startReplay += StartReplay;
         }
 
-        internal void Bind(BSMLParserParams parserParams, ProfileDetailView profileDetailView, Transform dimmedRoot) {
+        internal void Bind(Action ensureModalsParsed, Transform dimmedRoot) {
+            _ensureModalsParsed = ensureModalsParsed;
+            _dimmedRoot = dimmedRoot;
+            _parserParams = null;
+            _profileDetailView = null;
+        }
+
+        internal void BindModals(BSMLParserParams parserParams, ProfileDetailView profileDetailView) {
             _parserParams = parserParams;
             _profileDetailView = profileDetailView;
-            _dimmedRoot = dimmedRoot;
         }
 
         // HMUI dims the first active view controller under the modal's screen, chosen and cached on the first
@@ -104,7 +111,11 @@ namespace ScoreSaber.Features.Leaderboards.UI {
         }
 
         internal void ShowScore(ScoreMap score) {
-            if (score == null || _parserParams == null) {
+            if (score == null) {
+                return;
+            }
+            _ensureModalsParsed?.Invoke();
+            if (_parserParams == null) {
                 return;
             }
 
@@ -145,6 +156,7 @@ namespace ScoreSaber.Features.Leaderboards.UI {
         }
 
         private void ShowProfile(string playerId) {
+            _ensureModalsParsed?.Invoke();
             if (_profileDetailView == null || _parserParams == null) {
                 return;
             }

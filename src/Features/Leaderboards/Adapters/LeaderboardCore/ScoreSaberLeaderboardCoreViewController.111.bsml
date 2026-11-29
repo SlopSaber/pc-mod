@@ -16,9 +16,10 @@
       </vertical>
     </vertical>
   </horizontal>
-  <page-button direction='Up' anchor-pos-x='-49' anchor-pos-y='26' active='~up-enabled' pref-width='7' on-click='up-clicked' />
-  <vertical anchored-position='-49 0' pref-width='10' pref-height='38'>
-    <icon-segments id='scopes-segmented-control' data='scopes' pref-width='10' pref-height='36' />
-  </vertical>
-  <page-button direction='Down' anchor-pos-x='-49' anchor-pos-y='-26' active='~down-enabled' pref-width='7' on-click='down-clicked' />
+  <page-button direction='Up' anchor-min='0.5 0.5' anchor-max='0.5 0.5' anchored-position='-52 33'
+               interactable='~up-enabled' pref-width='9' pref-height='6' on-click='up-clicked' />
+  <icon-segments id='scopes-segmented-control' data='scopes' anchor-min='0.5 0.5' anchor-max='0.5 0.5'
+                 pivot='0.5 0.5' anchored-position='-52 0' size-delta='10 48' />
+  <page-button direction='Down' anchor-min='0.5 0.5' anchor-max='0.5 0.5' anchored-position='-52 -33'
+               interactable='~down-enabled' pref-width='9' pref-height='6' on-click='down-clicked' />
 </bg>

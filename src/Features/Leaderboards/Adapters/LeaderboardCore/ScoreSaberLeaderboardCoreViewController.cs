@@ -68,6 +68,9 @@ namespace ScoreSaber.Features.Leaderboards.Adapters.LeaderboardCore {
         private int _selectedScopeCell = -1;
         private bool _scopeControlConfigured;
         private bool _suppressScopeSelection;
+#if BEAT_SABER_1_11_1
+        private bool _applicationQuitting;
+#endif
         private bool _upEnabled = true;
         private bool _downEnabled = true;
         private bool _isLoaded;
@@ -88,6 +91,9 @@ namespace ScoreSaber.Features.Leaderboards.Adapters.LeaderboardCore {
             _platformLeaderboardViewController = platformLeaderboardViewController;
             _currentPlatformLeaderboardViewController = platformLeaderboardViewController;
             _leaderboardTweeningService = leaderboardTweeningService;
+#if BEAT_SABER_1_11_1
+            Application.quitting += HandleApplicationQuitting;
+#endif
         }
 
         [UIValue("is-loaded")]
@@ -183,7 +189,14 @@ namespace ScoreSaber.Features.Leaderboards.Adapters.LeaderboardCore {
             NotifyPropertyChanged(propertyName);
         }
 
+#if BEAT_SABER_1_11_1
+        private void HandleApplicationQuitting() => _applicationQuitting = true;
+#endif
+
         protected override void OnDestroy() {
+#if BEAT_SABER_1_11_1
+            Application.quitting -= HandleApplicationQuitting;
+#endif
             RestorePlatformControls();
             base.OnDestroy();
             if (_innerTable != null) {
@@ -518,6 +531,9 @@ namespace ScoreSaber.Features.Leaderboards.Adapters.LeaderboardCore {
         }
 
         private void RestorePlatformControls() {
+#if BEAT_SABER_1_11_1
+            if (_applicationQuitting) return;
+#endif
             LoadingControl loadingControl = _activePlatformLoadingControl;
             _activePlatformLoadingControl = null;
             if (loadingControl != null

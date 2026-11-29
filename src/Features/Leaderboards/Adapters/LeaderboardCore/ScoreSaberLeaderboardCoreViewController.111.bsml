@@ -1,0 +1,24 @@
+<bg>
+  <horizontal id='main-horizontal' anchor-min='0.5 0.5' anchor-max='0.5 0.5' pivot='0.5 0.5'
+              anchored-position='7 2' horizontal-fit='PreferredSize' vertical-fit='PreferredSize'
+              pref-width='94' pref-height='66' child-align='UpperCenter'>
+    <vertical active='~scores-active' pref-width='94' pref-height='66'>
+      <leaderboard id='leaderboard' cell-size='5.99' />
+    </vertical>
+    <vertical active='~error-active' pref-width='94' pref-height='66' child-align='MiddleCenter'
+              child-expand-width='false' child-expand-height='false' spacing='0.6'>
+      <text text='~error-title' align='Center' font-size='5' italics='true' pref-width='90' pref-height='7' />
+      <text text='~error-text' align='Center' font-size='3.1' overflow-mode='Ellipsis' pref-width='90' pref-height='4.5' />
+    </vertical>
+    <vertical active='~is-loading' pref-width='94' pref-height='66' child-align='MiddleCenter'>
+      <vertical pref-width='10' pref-height='10'>
+        <loading-indicator preserve-aspect='true' />
+      </vertical>
+    </vertical>
+  </horizontal>
+  <page-button direction='Up' anchor-pos-x='-49' anchor-pos-y='26' active='~up-enabled' pref-width='7' on-click='up-clicked' />
+  <vertical anchored-position='-49 0' pref-width='10' pref-height='38'>
+    <icon-segments id='scopes-segmented-control' data='scopes' pref-width='10' pref-height='36' />
+  </vertical>
+  <page-button direction='Down' anchor-pos-x='-49' anchor-pos-y='-26' active='~down-enabled' pref-width='7' on-click='down-clicked' />
+</bg>

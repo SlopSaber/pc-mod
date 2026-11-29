@@ -365,6 +365,10 @@
       <HintPath>$(GameReferences)\Beat Saber_Data\Managed\UnityEngine.UI.dll</HintPath>
       <Private>False</Private>
     </Reference>
+    <Reference Include="UnityEngine.TextRenderingModule" Condition="'$(LegatoTargetVersion)' == '1.11.1'">
+      <HintPath>$(GameReferences)\Beat Saber_Data\Managed\UnityEngine.TextRenderingModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
     <Reference Include="UnityEngine.CoreModule">
       <HintPath>$(GameReferences)\Beat Saber_Data\Managed\UnityEngine.CoreModule.dll</HintPath>
       <Private>False</Private>
@@ -442,6 +446,7 @@
     <EmbeddedResource Include="Features\Leaderboards\UI\PanelView.bsml" />
     <EmbeddedResource Include="Features\Leaderboards\UI\ScoreSaberLeaderboardOverlayController.bsml" />
     <EmbeddedResource Include="Features\Leaderboards\Adapters\LeaderboardCore\ScoreSaberLeaderboardCoreViewController.bsml" />
+    <EmbeddedResource Include="Features\Leaderboards\Adapters\LeaderboardCore\ScoreSaberLeaderboardCoreViewController.111.bsml" Condition="'$(LegatoTargetVersion)' == '1.11.1'" />
     <EmbeddedResource Include="Features\MainMenu\Settings\ViewControllers\MainSettingsViewController.bsml" />
     <EmbeddedResource Include="Features\MainMenu\MainFlow\GlobalLeaderboard\GlobalViewController.bsml" />
     <EmbeddedResource Include="Features\Live\Compete\UI\ViewControllers\Entry\CompeteModeSelectionViewController.bsml" />

@@ -25,8 +25,13 @@ using SeparatorGraphic = HMUI.ImageView;
 
 namespace ScoreSaber.Features.Leaderboards.Adapters.LeaderboardCore {
 
+#if BEAT_SABER_1_11_1
+    [HotReload(RelativePathToLayout = @"./ScoreSaberLeaderboardCoreViewController.111.bsml")]
+    [ViewDefinition("ScoreSaber.Features.Leaderboards.Adapters.LeaderboardCore.ScoreSaberLeaderboardCoreViewController.111.bsml")]
+#else
     [HotReload(RelativePathToLayout = @"./ScoreSaberLeaderboardCoreViewController.bsml")]
     [ViewDefinition("ScoreSaber.Features.Leaderboards.Adapters.LeaderboardCore.ScoreSaberLeaderboardCoreViewController.bsml")]
+#endif
     internal class ScoreSaberLeaderboardCoreViewController : BSMLAutomaticViewController {
         private static readonly FieldAccessor<LeaderboardTableView, TableView>.Accessor InnerTable = FieldAccessor<LeaderboardTableView, TableView>.GetAccessor("_tableView");
         private static readonly FieldAccessor<LeaderboardTableCell, TextMeshProUGUI>.Accessor PlayerNameText = FieldAccessor<LeaderboardTableCell, TextMeshProUGUI>.GetAccessor("_playerNameText");
@@ -415,10 +420,28 @@ namespace ScoreSaber.Features.Leaderboards.Adapters.LeaderboardCore {
                 if (horizontalGroup != null) {
                     DestroyImmediate(horizontalGroup);
                 }
-                if (_scopeControl.GetComponent<VerticalLayoutGroup>() == null) {
-                    _scopeControl.gameObject.AddComponent<VerticalLayoutGroup>();
+                var verticalGroup = _scopeControl.GetComponent<VerticalLayoutGroup>();
+                if (verticalGroup == null) {
+                    verticalGroup = _scopeControl.gameObject.AddComponent<VerticalLayoutGroup>();
                 }
 
+#if BEAT_SABER_1_11_1
+                var nativeControl = PlatformScopeSegmentedControl(ref _platformLeaderboardViewController);
+                var nativeLayout = nativeControl.GetComponent<VerticalLayoutGroup>();
+                verticalGroup.padding = nativeLayout.padding;
+                verticalGroup.spacing = nativeLayout.spacing;
+                verticalGroup.childAlignment = nativeLayout.childAlignment;
+                verticalGroup.childControlWidth = nativeLayout.childControlWidth;
+                verticalGroup.childControlHeight = nativeLayout.childControlHeight;
+                verticalGroup.childForceExpandWidth = nativeLayout.childForceExpandWidth;
+                verticalGroup.childForceExpandHeight = nativeLayout.childForceExpandHeight;
+
+                foreach (string prefabField in new[] { "_firstCellPrefab", "_middleCellPrefab", "_lastCellPrefab", "_singleCellPrefab" }) {
+                    var prefab = nativeControl.GetField<IconSegmentedControlCell, IconSegmentedControl>(prefabField);
+                    _scopeControl.SetField(prefabField, prefab);
+                }
+                _scopeControl.SetData(Scopes.ToArray());
+#endif
                 _scopeControl.didSelectCellEvent -= ScopeSegmentedControlDidSelectCell;
                 _scopeControl.didSelectCellEvent += ScopeSegmentedControlDidSelectCell;
                 _scopeControlConfigured = true;

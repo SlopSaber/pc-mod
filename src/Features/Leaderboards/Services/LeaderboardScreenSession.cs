@@ -13,6 +13,7 @@ namespace ScoreSaber.Features.Leaderboards.Services {
         private BeatmapKey? _beatmapKey;
         private LeaderboardScreenScope _scope = LeaderboardScreenScope.Global;
         private int _page = 1;
+        private bool _visible;
         private CancellationTokenSource _refreshCancellation;
 
         internal LeaderboardScreenState CurrentState { get; private set; } = LeaderboardScreenState.Failed(LeaderboardScreenStatus.Error, string.Empty, false, null, string.Empty, false, 1);
@@ -37,6 +38,18 @@ namespace ScoreSaber.Features.Leaderboards.Services {
             _beatmapKey = null;
             _page = 1;
             CancelRefresh();
+        }
+
+        internal void SetVisible(bool visible) {
+            if (_visible == visible) {
+                return;
+            }
+            _visible = visible;
+            if (visible) {
+                Refresh();
+            } else {
+                CancelRefresh();
+            }
         }
 
         internal void SelectScope(LeaderboardScreenScope scope) {
@@ -80,7 +93,7 @@ namespace ScoreSaber.Features.Leaderboards.Services {
         private void Refresh() => LoadCurrent().RunTask();
 
         private async Task LoadCurrent() {
-            if (!_beatmapKey.HasValue) {
+            if (!_visible || !_beatmapKey.HasValue) {
                 return;
             }
 
@@ -98,6 +111,7 @@ namespace ScoreSaber.Features.Leaderboards.Services {
 
                 Publish(state);
             } catch (OperationCanceledException) {
+            } catch (Exception) when (cancellationToken.IsCancellationRequested) {
             } catch (Exception ex) {
                 Plugin.Log.Error($"Failed to load LeaderboardCore ScoreSaber leaderboard: {ex}");
                 Publish(LeaderboardScreenState.Failed(LeaderboardScreenStatus.Error, "Failed to load leaderboard, score won't upload", true, null, string.Empty, false, _page));

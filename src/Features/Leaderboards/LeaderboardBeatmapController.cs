@@ -1,12 +1,16 @@
 using LeaderboardCore.Interfaces;
+using ScoreSaber.Features.Leaderboards.Adapters.LeaderboardCore;
 using ScoreSaber.Features.Leaderboards.Domain;
 using ScoreSaber.Features.Leaderboards.Services;
 using ScoreSaber.Features.Leaderboards.UI;
 using ScoreSaber.Features.Leaderboards.UI.Avatars;
 using ScoreSaber.Features.Players.Services;
+using System;
+using Zenject;
 
 namespace ScoreSaber.Features.Leaderboards {
-    internal partial class LeaderboardBeatmapController : INotifyLeaderboardSet {
+    internal partial class LeaderboardBeatmapController : INotifyLeaderboardSet, IInitializable, IDisposable {
+        private readonly ScoreSaberLeaderboardCoreViewController _view;
         private readonly ScoreSaberLeaderboardOverlayController _overlayController;
         private readonly LeaderboardAvatarHost _avatarHost;
         private readonly GameSessionService _gameSessionService;
@@ -14,11 +18,13 @@ namespace ScoreSaber.Features.Leaderboards {
         private readonly ICoroutineStarter _coroutineStarter;
 
         public LeaderboardBeatmapController(
+            ScoreSaberLeaderboardCoreViewController view,
             ScoreSaberLeaderboardOverlayController overlayController,
             LeaderboardAvatarHost avatarHost,
             GameSessionService gameSessionService,
             LeaderboardScreenSession leaderboardSession,
             ICoroutineStarter coroutineStarter) {
+            _view = view;
             _overlayController = overlayController;
             _avatarHost = avatarHost;
             _gameSessionService = gameSessionService;
@@ -27,54 +33,84 @@ namespace ScoreSaber.Features.Leaderboards {
         }
 
         private BeatmapKey _pendingBeatmapKey;
-        private bool _firstParseScheduled;
+        private bool _visible;
+        private bool _refreshScheduled;
+        private bool _disposed;
+
+        public void Initialize() {
+            _view.VisibilityChanged += OnVisibilityChanged;
+            if (_view.isActivated) {
+                OnVisibilityChanged(true);
+            }
+        }
+
+        public void Dispose() {
+            _disposed = true;
+            _view.VisibilityChanged -= OnVisibilityChanged;
+            _leaderboardSession.SetVisible(false);
+        }
 
 #if LEGATO_BEFORE_MULTIPLAYER
         public void OnLeaderboardSet(IDifficultyBeatmap difficultyBeatmap) => OnLeaderboardSet(new BeatmapKey(difficultyBeatmap));
 #endif
 
         public void OnLeaderboardSet(BeatmapKey beatmapKey) {
+            _pendingBeatmapKey = beatmapKey;
             if (!ScoreSaberBeatmapKey.IsSupported(beatmapKey)) {
-                _pendingBeatmapKey = beatmapKey;
                 _leaderboardSession.ClearBeatmap();
                 return;
             }
-
-            if (!_overlayController.IsParsed) {
-                // The first selection usually arrives in the same frame as the level selection menu's own
-                // first activation, so the overlay is built a couple of frames later instead.
-                _pendingBeatmapKey = beatmapKey;
-                if (!_firstParseScheduled && _coroutineStarter != null) {
-                    _firstParseScheduled = true;
-                    _coroutineStarter.StartCoroutine(ParseAfterSelectionFrame());
-                    return;
-                }
-                if (_firstParseScheduled) {
-                    return;
-                }
-                _overlayController.EnsureParsed();
-                _avatarHost.ClearAvatars();
-            }
-
-            ApplyBeatmap(beatmapKey);
-        }
-
-        private System.Collections.IEnumerator ParseAfterSelectionFrame() {
-            yield return null;
-            yield return null;
-            _firstParseScheduled = false;
-            _overlayController.EnsureParsed();
-            _avatarHost.ClearAvatars();
-            if (ScoreSaberBeatmapKey.IsSupported(_pendingBeatmapKey)) {
-                ApplyBeatmap(_pendingBeatmapKey);
+            _leaderboardSession.SetBeatmap(beatmapKey);
+            if (!_visible && !_gameSessionService.HasAuthenticatedSession && !ScoreSaberBeatmapKey.IsWip(beatmapKey)) {
+                ScheduleRefresh();
             }
         }
 
-        private void ApplyBeatmap(BeatmapKey beatmapKey) {
-            if (!ScoreSaberBeatmapKey.IsWip(beatmapKey)) {
+        private void OnVisibilityChanged(bool visible) {
+            _visible = visible;
+            if (visible) {
+                if (_overlayController.IsParsed) {
+                    _leaderboardSession.SetVisible(true);
+                } else {
+                    ScheduleRefresh();
+                }
+            } else {
+                _leaderboardSession.SetVisible(false);
+            }
+        }
+
+        private void ScheduleRefresh() {
+            if (_refreshScheduled) {
+                return;
+            }
+            if (_coroutineStarter == null) {
+                Refresh();
+                return;
+            }
+            _refreshScheduled = true;
+            _coroutineStarter.StartCoroutine(RefreshAfterSelectionFrame());
+        }
+
+        private System.Collections.IEnumerator RefreshAfterSelectionFrame() {
+            yield return null;
+            yield return null;
+            _refreshScheduled = false;
+            if (!_disposed) {
+                Refresh();
+            }
+        }
+
+        private void Refresh() {
+            if (_visible) {
+                if (!_overlayController.IsParsed) {
+                    _overlayController.EnsureParsed();
+                    _avatarHost.ClearAvatars();
+                }
+                _leaderboardSession.SetVisible(true);
+            } else if (ScoreSaberBeatmapKey.IsSupported(_pendingBeatmapKey) &&
+                       !ScoreSaberBeatmapKey.IsWip(_pendingBeatmapKey)) {
                 _gameSessionService.EnsureAuthenticated();
             }
-            _leaderboardSession.SetBeatmap(beatmapKey);
         }
     }
 }

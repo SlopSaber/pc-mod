@@ -30,7 +30,16 @@ namespace ScoreSaber.Features.Leaderboards {
             _avatarHost = avatarHost;
         }
 
-        public void Initialize() => _leaderboardSession.StateChanged += LeaderboardStateChanged;
+        public void Initialize() {
+            _leaderboardSession.StateChanged += LeaderboardStateChanged;
+            _leaderboardViewController.VisibilityChanged += OnVisibilityChanged;
+        }
+
+        private void OnVisibilityChanged(bool visible) {
+            if (!visible) {
+                CancelAvatarRequests();
+            }
+        }
 
         private void LeaderboardStateChanged(LeaderboardScreenState state) {
             Plugin.Log.Debug($"Leaderboard UI state: {state.Status}, loaded={state.IsLoaded}, scores={state.Leaderboard?.Scores?.Length ?? 0}");
@@ -83,15 +92,20 @@ namespace ScoreSaber.Features.Leaderboards {
         }
 
         private void ResetAvatarCancellation() {
-            _avatarCancellation?.Cancel();
-            _avatarCancellation?.Dispose();
+            CancelAvatarRequests();
             _avatarCancellation = new CancellationTokenSource();
         }
 
-        public void Dispose() {
+        private void CancelAvatarRequests() {
             _avatarCancellation?.Cancel();
             _avatarCancellation?.Dispose();
+            _avatarCancellation = null;
+        }
+
+        public void Dispose() {
+            CancelAvatarRequests();
             _leaderboardSession.StateChanged -= LeaderboardStateChanged;
+            _leaderboardViewController.VisibilityChanged -= OnVisibilityChanged;
         }
     }
 }

@@ -84,6 +84,7 @@ namespace ScoreSaber.Features.Leaderboards.Adapters.LeaderboardCore {
         internal event Action<LeaderboardScreenScope> ScopeSelected;
         internal event Action PageUpRequested;
         internal event Action PageDownRequested;
+        internal event Action<bool> VisibilityChanged;
 
         [Inject]
         private void Construct(SettingsService settings, PlatformLeaderboardViewController platformLeaderboardViewController, LeaderboardTweeningService leaderboardTweeningService) {
@@ -181,9 +182,11 @@ namespace ScoreSaber.Features.Leaderboards.Adapters.LeaderboardCore {
 #if BEAT_SABER_1_11_1
             ApplyState(_pendingState ?? LeaderboardScreenState.Loading(1));
 #endif
+            VisibilityChanged?.Invoke(true);
         }
 
         protected override void DidDeactivate(bool removedFromHierarchy, bool screenSystemDisabling) {
+            VisibilityChanged?.Invoke(false);
             RestorePlatformControls();
             base.DidDeactivate(removedFromHierarchy, screenSystemDisabling);
         }

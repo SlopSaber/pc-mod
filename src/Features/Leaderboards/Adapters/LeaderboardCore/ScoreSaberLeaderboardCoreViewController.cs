@@ -159,13 +159,18 @@ namespace ScoreSaber.Features.Leaderboards.Adapters.LeaderboardCore {
         private void Parsed() {
             ConfigureScopeControl();
             BindTableSelection();
+#if !BEAT_SABER_1_11_1
             ApplyState(_pendingState ?? LeaderboardScreenState.Loading(1));
+#endif
         }
 
         protected override void DidActivate(bool firstActivation, bool addedToHierarchy, bool screenSystemEnabling) {
             base.DidActivate(firstActivation, addedToHierarchy, screenSystemEnabling);
             ConfigureScopeControl();
             HidePlatformControls();
+#if BEAT_SABER_1_11_1
+            ApplyState(_pendingState ?? LeaderboardScreenState.Loading(1));
+#endif
         }
 
         protected override void DidDeactivate(bool removedFromHierarchy, bool screenSystemDisabling) {
@@ -210,6 +215,9 @@ namespace ScoreSaber.Features.Leaderboards.Adapters.LeaderboardCore {
 
         internal void ApplyState(LeaderboardScreenState state) {
             _pendingState = state;
+#if BEAT_SABER_1_11_1
+            if (!isActiveAndEnabled || !isActivated) return;
+#endif
             BindTableSelection();
             _leaderboardTweeningService.ClearTweensByPrefix("avatar");
             _leaderboardTweeningService.ClearTweensByPrefix("leaderboard");
@@ -227,11 +235,17 @@ namespace ScoreSaber.Features.Leaderboards.Adapters.LeaderboardCore {
             }
 
             if (state.Status == LeaderboardScreenStatus.Loaded) {
+#if BEAT_SABER_1_11_1
+                if (_mainHorizontal != null)
+                    LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)_mainHorizontal.transform);
+#endif
                 _leaderboard.SetScores(CreateRows(state.Leaderboard), state.PlayerScoreIndex);
                 BindTableSelection();
                 ConfigureVisibleCells();
                 IsLoaded = true;
+#if !BEAT_SABER_1_11_1
                 ApplyFade();
+#endif
                 return;
             }
 
@@ -329,6 +343,14 @@ namespace ScoreSaber.Features.Leaderboards.Adapters.LeaderboardCore {
                     continue;
                 }
 
+#if BEAT_SABER_1_11_1
+                // A ScoreSaber page fits the viewport. Legacy TMP can retain the cloned table's clip state.
+                foreach (var label in leaderboardCell.GetComponentsInChildren<TextMeshProUGUI>()) {
+                    label.maskable = false;
+                    label.RecalculateClipping();
+                    label.canvasRenderer.cull = false;
+                }
+#endif
                 EnableRichText(leaderboardCell);
                 ApplyPlayerNameLayout(leaderboardCell);
                 ApplySeparator(leaderboardCell);
@@ -382,9 +404,11 @@ namespace ScoreSaber.Features.Leaderboards.Adapters.LeaderboardCore {
             layout.Apply(nameTransform, _rankColumnOffset);
         }
 
+#if !BEAT_SABER_1_11_1
         private void ApplyFade() {
             _leaderboardTweeningService.FadeLayoutGroup($"leaderboard_fade_{_leaderboard.GetInstanceID()}", 0f, 1f, 0.5f, _mainHorizontal);
         }
+#endif
 
         private void SelectScore(int index) => ScoreSelected?.Invoke(index);
 

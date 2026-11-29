@@ -163,6 +163,10 @@ namespace ScoreSaber.Features.Leaderboards.Adapters.LeaderboardCore {
 
         [UIAction("#post-parse")]
         private void Parsed() {
+            var inheritedLoading = _leaderboard.GetComponentInChildren<LoadingControl>(true);
+            if (inheritedLoading != null) {
+                inheritedLoading.gameObject.SetActive(false);
+            }
             ConfigureScopeControl();
             BindTableSelection();
 #if !BEAT_SABER_1_11_1
